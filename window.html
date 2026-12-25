@@ -1,0 +1,4046 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="daybreak">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" id="theme-color" content="#e7e1d4" />
+  <meta name="description" content="Cyanote 的 Windows 模式：从一扇旧窗进入站点已发布的文章，书桌与归档收录全部真实内容。" />
+  <title>Cyanote · Windows</title>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('js');
+      if (window.history && 'scrollRestoration' in history) history.scrollRestoration = 'manual';
+      try {
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('is-static');
+      } catch (e) {}
+      var theme = 'daybreak';
+      try {
+        /* Remember that the next classic-mode load should return to Windows
+           mode. The classic page owns the redirect; this page only records
+           the intent, and every storage access stays optional. */
+        try { localStorage.setItem('cyanote-view-mode', 'window'); } catch (e) {}
+        var saved = localStorage.getItem('cyanote-window-theme-v1');
+        /* The theme belongs to Windows only after the reader picked it here
+           (clock or Daybreak / Nightfall choice). Until that explicit choice
+           exists, every entry carries the classic site's light/dark state
+           across: a pinned cyanote-theme maps to it, and a classic page
+           that follows the system passes the system preference through. */
+        if ((saved === 'nightfall' || saved === 'daybreak') && localStorage.getItem('cyanote-window-theme-explicit-v1') === '1') {
+          theme = saved;
+        } else {
+          var classic = localStorage.getItem('cyanote-theme');
+          if (classic === 'dark') theme = 'nightfall';
+          else if (classic === 'light') theme = 'daybreak';
+          else if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) theme = 'nightfall';
+        }
+      } catch (e) {}
+      root.setAttribute('data-theme', theme);
+
+      /* Mode transition: the pane is already in the markup; its tone follows
+         the theme resolved above, so the first frame is the closed window the
+         reader left, not Nightfall ink flashing over a Daybreak room. */
+      try {
+        if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+          var mtRaw = sessionStorage.getItem('cyanote-mode-transition');
+          if (mtRaw) {
+            var mt = JSON.parse(mtRaw);
+            if (mt && mt.to === 'window' && Date.now() - mt.at < 8000) {
+              root.setAttribute('data-mt', theme === 'nightfall' ? 'in-ink' : 'in-paper');
+              /* the scene has its own layout pass; keep the pane shut until
+                 init() has put the window where it belongs */
+              window.__cyanoteModeHold = true;
+            }
+          }
+        }
+      } catch (e) {}
+
+      var meta = document.getElementById('theme-color');
+      if (meta) meta.setAttribute('content', theme === 'nightfall' ? '#121213' : '#e7e1d4');
+    })();
+  </script>
+  <link rel="preload" href="./vendor/mrs-saint-delafield-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="vendor/prism-tomorrow.css" />
+  <style>
+    @font-face {
+      font-family: 'Mrs Saint Delafield';
+      src: url('./vendor/mrs-saint-delafield-latin.woff2') format('woff2');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Tiny5';
+      src: url('./vendor/tiny5-latin.woff2') format('woff2');
+      font-display: swap;
+    }
+
+    :root {
+      --font-serif: 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'STSong', 'SimSun', serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+      --font-hand: 'Mrs Saint Delafield', 'Kaiti SC', 'KaiTi', 'STKaiti', cursive;
+      --page-pad: clamp(20px, 5vw, 76px);
+      --track-height: 360vh;
+      --footer-height: 126px;
+      --bg: #e7e1d4;
+      --paper: #f4efe4;
+      --paper-soft: #ece5d8;
+      --ink: #333a37;
+      --muted: #69706a;
+      --faint: #84887e;
+      --line: #bbb7aa;
+      --soft-line: #d2cdc1;
+      --accent: #587581;
+      --accent-strong: #3f5c67;
+      --accent-soft: #dbe4e1;
+      --room-wall: #dcd4c4;
+      --room-shadow: #b8af9e;
+      --desk: #cec3b0;
+      --notebook: #f0e9dc;
+      --notebook-line: #d6cfc1;
+      --sky-top: #c9d6d8;
+      --sky-mid: #d8ddd4;
+      --sky-low: #e2d2b8;
+      --sky-deep: #87999a;
+      --sun: #eddfb9;
+      --veil: rgba(248, 242, 224, .5);
+      --glyph: #4f6e79;
+      --shadow: rgba(48, 44, 37, .16);
+      --window-frame: #b9ae9b;
+      --window-edge: #d8cebb;
+      --window-shadow: #625c52;
+      --window-reveal: #8d8574;
+      --window-grain: #84745f;
+      --window-grain-opacity: .14;
+      --wood-plaque-bg: #6d5b45;
+      --wood-plaque-hover: #78644d;
+      --wood-plaque-knot: rgba(52, 35, 20, .4);
+      --wood-plaque-line: rgba(255, 246, 228, .055);
+      --wood-plaque-sheen: rgba(255, 255, 255, .05);
+      --metal: #444a48;
+      --metal-dark: #2f3332;
+      --metal-light: #a2a8a2;
+      --glass: #cedbd7;
+      --plaque-border: #4d3f2f;
+      --plaque-ink: #f5eddf;
+      --plaque-shadow: #4b3d2d;
+      --clock-face: #e8dfcd;
+      --clock-rim: #5d564b;
+      --clock-ink: #4c4942;
+      --clock-accent: #846f4b;
+      --code-bg: #171a1f;
+      --code-ink: #dbe7e3;
+      --code-label: #7f9a94;
+      color-scheme: light;
+    }
+
+    html[data-theme='nightfall'] {
+      /* 炭墨 (Ink Charcoal). Every night surface is one neutral ink family that
+         steps by lightness, so the layers separate; no second hue is stirred
+         into the greys (that is what read as dust), and the paper white stays
+         warm on purpose. The accent is the one cool thing: moonlight on ink,
+         the same cool-on-warm relation the slate accent has on day paper. */
+      --bg: #121213;
+      --paper: #1e1e20;
+      --paper-soft: #19191b;
+      --ink: #ece6da;
+      --muted: #bab8b3;
+      --faint: #8e8c88;
+      --line: #4a4a50;
+      --soft-line: #2e2e32;
+      --accent: #a3bfcc;
+      --accent-strong: #c6dbe6;
+      --accent-soft: #272d33;
+      --room-wall: #171718;
+      --room-shadow: #0a0a0b;
+      --desk: #1b1b1d;
+      --notebook: #242426;
+      --notebook-line: #35353a;
+      --sky-top: #101218;
+      --sky-mid: #191e28;
+      --sky-low: #2a303c;
+      --sky-deep: #0b0d11;
+      --sun: #d9d5c9;
+      --veil: rgba(196, 210, 222, .12);
+      --glyph: #a5bcc6;
+      --shadow: rgba(0, 0, 0, .46);
+      --window-frame: #3a3632;
+      --window-edge: #5b554c;
+      --window-shadow: #141413;
+      --window-reveal: #292825;
+      --window-grain: #575049;
+      --window-grain-opacity: .15;
+      --wood-plaque-bg: #39322b;
+      --wood-plaque-hover: #443c33;
+      --wood-plaque-knot: rgba(0, 0, 0, .32);
+      --wood-plaque-line: rgba(255, 240, 220, .05);
+      --wood-plaque-sheen: rgba(255, 246, 232, .03);
+      --metal: #6b6963;
+      --metal-dark: #252523;
+      --glass: #9eb0b6;
+      --plaque-border: #584d40;
+      --plaque-ink: #e3dacb;
+      --plaque-shadow: #0f0f0e;
+      --clock-face: #232324;
+      --clock-rim: #585148;
+      --clock-ink: #cbc4b8;
+      --clock-accent: #ad9c7d;
+      --star-ink: #eceff2;
+      --code-bg: #141416;
+      --code-ink: #dadbd7;
+      --code-label: #7e8b89;
+      --sky-galaxy: #9fb2c4;
+      --sky-hill-a: #141821;
+      --sky-hill-b: #0e1117;
+      --sky-ground: #1d1f24;
+      --sky-hill-c: #131519;
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html { overflow-x: clip; scroll-behavior: auto; -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      overflow-x: clip;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.75;
+      text-rendering: optimizeLegibility;
+      transition: background-color 520ms ease 120ms, color 420ms ease 120ms;
+    }
+    button, a { color: inherit; }
+    button { font: inherit; }
+    a { text-decoration-thickness: 1px; text-underline-offset: 4px; }
+    h1, h2, h3, p, figure, blockquote { margin-top: 0; }
+    h1, h2, h3 { font-weight: 500; }
+    svg { display: block; max-width: 100%; }
+    ::selection { background: var(--accent-soft); color: var(--ink); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+    [hidden] { display: none !important; }
+    .visually-hidden {
+      position: absolute !important;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0);
+      white-space: nowrap; border: 0;
+    }
+    .page-origin { position: absolute; top: 0; left: 0; width: 1px; height: 1px; }
+    .eyebrow, .field-kicker {
+      margin: 0;
+      color: var(--faint);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .skip-links {
+      position: fixed;
+      z-index: 300;
+      top: 8px;
+      left: 50%;
+      width: min(590px, calc(100% - 24px));
+      transform: translate(-50%, -180%);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 160ms ease;
+    }
+    .skip-links:focus-within { transform: translate(-50%, 0); }
+    .skip-links a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 9px 14px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: 0 8px 22px var(--shadow);
+      font-size: 13px;
+      text-decoration: none;
+    }
+
+    .masthead {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 60;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 18px;
+      min-height: 80px;
+      padding: 14px var(--page-pad) 18px;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px);
+      transition: opacity 320ms ease, transform 320ms ease, visibility 0s linear 320ms;
+    }
+    body.masthead-visible .masthead,
+    body[data-view='reading'] .masthead,
+    body[data-view='archive'] .masthead {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition: opacity 320ms ease, transform 320ms ease, visibility 0s;
+    }
+    .masthead::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--bg);
+      opacity: .86;
+      -webkit-mask-image: linear-gradient(to bottom, #000 0 52%, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 0 52%, transparent 100%);
+      transition: background-color 500ms ease 120ms;
+      pointer-events: none;
+    }
+    .masthead > * { pointer-events: auto; }
+    .brand {
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--ink);
+      font-family: 'Mrs Saint Delafield', var(--font-hand);
+      font-size: 31px;
+      line-height: 1;
+      letter-spacing: .02em;
+      text-decoration: none;
+    }
+    .mode-ident {
+      justify-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .mode-square { width: 6px; height: 6px; background: var(--accent); }
+    .mode-zh { color: var(--ink); font-size: 10px; letter-spacing: .1em; }
+    .mode-stage { color: var(--faint); }
+    .mode-ident { visibility: hidden; pointer-events: none; }
+    .masthead-tools { justify-self: end; display: flex; align-items: center; gap: 14px; }
+    .index-shortcut {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: .06em;
+      text-decoration: none;
+    }
+    .index-shortcut { display: none; }
+    .theme-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      border-bottom: 1px solid var(--soft-line);
+    }
+    .theme-choice {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 6px;
+      border: 0;
+      background: transparent;
+      color: var(--faint);
+      cursor: pointer;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .theme-choice::after {
+      content: '';
+      position: absolute;
+      left: 6px; right: 6px; bottom: -1px;
+      height: 2px;
+      background: transparent;
+    }
+    .theme-choice:hover { color: var(--ink); }
+    .theme-choice[aria-pressed='true'] { color: var(--accent-strong); }
+    .theme-choice[aria-pressed='true']::after { background: var(--accent); }
+    /* The two names are the two ends of the telegraph's swing: the day side
+       keeps the hand of the plaque, the night side answers in pixels. */
+    .theme-choice--day {
+      font-family: 'Mrs Saint Delafield', var(--font-hand);
+      font-size: 23px;
+      letter-spacing: .01em;
+    }
+    .theme-choice--night {
+      font-family: 'Tiny5', var(--font-mono);
+      font-size: 15px;
+      letter-spacing: .04em;
+    }
+    /* Engine order telegraph, seen from the side and let halfway into the deck:
+       only the upper half of the dial clears the line the two names sit on, the
+       hub and its pivot are buried at that line, and a bolted flange holds the
+       drum where it enters. The handle is thrown to whichever name is lit, and
+       the face is the state — lit by day, black by night. */
+    .theme-telegraph {
+      --tg-face: #f9f4e8;
+      --tg-rim: #b89f72;
+      --tg-rim-hi: #e3d3aa;
+      --tg-rim-lo: #8f7a54;
+      --tg-tick: #5f5340;
+      --tg-ring: rgba(95, 83, 64, .35);
+      --tg-rod: #8c7a57;
+      --tg-knob: #cdb98c;
+      --tg-knob-hi: #f3e8cb;
+      --tg-hub: #a58d62;
+      --tg-hub-cap: #dcc99e;
+      --tg-flange: #7d6c4e;
+      --tg-rivet: #574a34;
+      --tg-sun: #d9a64a;
+      --tg-sun-hi: #f3d896;
+      --tg-sun-ray: #c6933c;
+      --tg-cloud: #b5ced3;
+      --tg-cloud-hi: #dbe7e8;
+      --tg-moon: #e9d7a6;
+      --tg-star: #d9ceb4;
+      display: inline-flex;
+      align-items: flex-end;
+      justify-content: center;
+      width: 60px;
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    html[data-theme='nightfall'] .theme-telegraph {
+      --tg-face: #0b0a09;
+      --tg-rim: #473e34;
+      --tg-rim-hi: #6c6150;
+      --tg-rim-lo: #1e1915;
+      --tg-tick: #968b78;
+      --tg-ring: rgba(150, 139, 120, .4);
+      --tg-rod: #7b7060;
+      --tg-knob: #9b8f7b;
+      --tg-knob-hi: #c4b8a2;
+      --tg-hub: #544b3e;
+      --tg-hub-cap: #7a6f5e;
+      --tg-flange: #39312a;
+      --tg-rivet: #191510;
+    }
+    .telegraph { width: 60px; height: 44px; overflow: visible; }
+    .theme-telegraph:hover .telegraph { filter: brightness(1.06); }
+    html[data-theme='nightfall'] .theme-telegraph:hover .telegraph { filter: brightness(1.22); }
+    .telegraph path, .telegraph rect, .telegraph circle { transition: fill 460ms ease 120ms, stroke 460ms ease 120ms; }
+    .tg-flange { fill: var(--tg-flange); }
+    .tg-rivet { fill: var(--tg-rivet); }
+    .tg-rim { fill: var(--tg-rim); }
+    .tg-rim-lo { fill: none; stroke: var(--tg-rim-lo); stroke-width: 1.2; }
+    .tg-rim-hi { fill: none; stroke: var(--tg-rim-hi); stroke-width: 1; stroke-linecap: round; }
+    .tg-face { fill: var(--tg-face); }
+    .tg-ring { fill: none; stroke: var(--tg-ring); stroke-width: .6; }
+    .tg-tick { fill: none; stroke: var(--tg-tick); stroke-linecap: round; }
+    .tg-tick--major { stroke-width: 1.3; }
+    .tg-tick--minor { stroke-width: .8; opacity: .6; }
+    .tg-index { fill: var(--tg-tick); }
+    .tg-rod { fill: none; stroke: var(--tg-rod); stroke-width: 2.4; stroke-linecap: round; }
+    .tg-ferrule { fill: var(--tg-rod); }
+    .tg-knob { fill: var(--tg-knob); }
+    .tg-knob-hi { fill: var(--tg-knob-hi); }
+    .tg-hub { fill: var(--tg-hub); }
+    .tg-hub-cap { fill: var(--tg-hub-cap); }
+    /* The face carries its own little sky: sun behind a cloud by day, a
+       crescent with stars by night. Both scenes share the same part of the
+       dial and cross-fade with the theme, so the emblem turns as the lever is
+       thrown. Ticks, index and the hub stay in front of it. */
+    .tg-sky { transition: opacity 360ms ease 140ms; }
+    .tg-sky--night { opacity: 0; }
+    html[data-theme='nightfall'] .tg-sky--day { opacity: 0; }
+    html[data-theme='nightfall'] .tg-sky--night { opacity: 1; }
+    .tg-sun { fill: var(--tg-sun); }
+    .tg-sun-hi { fill: var(--tg-sun-hi); }
+    .tg-sun-ray { fill: none; stroke: var(--tg-sun-ray); stroke-width: .55; stroke-linecap: round; }
+    .tg-cloud { fill: var(--tg-cloud); }
+    .tg-cloud-hi { fill: var(--tg-cloud-hi); }
+    .tg-moon { fill: var(--tg-moon); }
+    .tg-moon-cut { fill: var(--tg-face); }
+    .tg-star { fill: var(--tg-star); }
+    /* The handle swings to the side it announces, with a little overshoot:
+       a telegraph rings when it is thrown, it does not glide. It pivots on the
+       deck line, where the centre of the buried dial sits. */
+    .tg-lever {
+      transform-box: view-box;
+      transform-origin: 30px 42px;
+      transition: transform 620ms cubic-bezier(.34, 1.36, .64, 1);
+    }
+    html[data-theme='daybreak'] .tg-lever { transform: rotate(-44deg); }
+    html[data-theme='nightfall'] .tg-lever { transform: rotate(44deg); }
+    body:not([data-view='scene']) .index-shortcut { display: none; }
+
+    #scene-root { position: relative; }
+    /* #desk meets the sticky handoff exactly; only the in-desk #about clears the masthead. */
+    #desk { scroll-margin-top: 0; }
+    #about { scroll-margin-top: 96px; }
+    .story { position: relative; z-index: 2; }
+    .story-track { height: var(--track-height); position: relative; }
+    .scene-sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+      overflow: hidden;
+      overflow: clip;
+      background: var(--room-wall);
+      /* The wall only animates on a theme change. A transition here would let
+         the real desk show through for the whole fade every time the handoff is
+         released, which reads as a second notebook under the preview. */
+      transition: none;
+    }
+    html.is-theme-flowing .scene-sticky { transition: background-color 560ms ease 140ms; }
+    .scene-world {
+      --eye-y: 44svh;
+      --camera-depth: 72svh;
+      --desk-drop: 58svh;
+      --sky-depth: 74svh;
+      --window-depth-scale: 1.27;
+      --sky-depth-scale: 1.28;
+      --desk-preview-scale: 1.23;
+      --desk-preview-top: 166px;
+      position: absolute;
+      inset: 0;
+      isolation: isolate;
+      perspective: 2400px;
+      perspective-origin: 50% 44%;
+    }
+
+    /*
+     * One shared eye-point camera for the exterior and the desk preview.
+     * The window wall, sky and desk all sit in front of the eye at real
+     * depths (z < 0); the camera pitches around the eye at --eye-y.
+     * Nothing sits on the rotation plane, so the wall cannot collapse
+     * into a screen-centred band.
+     */
+    .scene-camera {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      transform-style: preserve-3d;
+      transform-origin: 50% var(--eye-y);
+      transform: rotateX(calc(var(--camera-pitch, 0deg) * -1));
+      will-change: transform;
+      /* The camera plane must never answer hit tests: as a pointer target it
+         shadows every control inside the 3D scene (the wall clock's clicks
+         silently landed here). It is a pure camera, so nothing loses out —
+         the clock, the plaque and the star links opt back in with their own
+         pointer-events: auto. */
+      pointer-events: none;
+    }
+
+    .sky-world {
+      position: absolute;
+      inset: -34% -6% -26%;
+      z-index: 0;
+      pointer-events: none;
+      transform:
+        translate3d(
+          var(--cross-sky-x, 0px),
+          calc(var(--sky-drift, 0px) + var(--cross-sky-y, 0px)),
+          calc(var(--sky-depth, 74svh) * -1)
+        )
+        scale(calc(1.035 * var(--cross-sky-scale, 1) * var(--sky-depth-scale, 1)));
+      transform-origin: 50% 48%;
+      will-change: transform;
+    }
+    .sky-scene {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 860ms ease;
+    }
+    html[data-theme='daybreak'] .sky-scene--day,
+    html[data-theme='nightfall'] .sky-scene--night { opacity: 1; }
+    .sky-scene--day {
+      background:
+        radial-gradient(ellipse at 64% 35%, rgba(255, 248, 224, .72) 0 8%, transparent 35%),
+        linear-gradient(180deg, #bfd1d5 0%, #d5dbd2 48%, #e9dfca 72%, #d7bda0 100%);
+    }
+    .sky-scene--night {
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 48%, var(--sky-low) 76%, var(--sky-deep) 100%);
+    }
+    /* Night is the one scene drawn in palette variables, so a night palette is
+       a block of values and nothing else: the ridges, the ground and the
+       galaxy glow follow the theme instead of being painted into the SVG. */
+    .sky-scene--night .sky-hill-a { fill: var(--sky-hill-a); }
+    .sky-scene--night .sky-hill-b { fill: var(--sky-hill-b); }
+    .sky-scene--night .sky-ground { fill: var(--sky-ground); }
+    .sky-scene--night .sky-hill-c { fill: var(--sky-hill-c); }
+    .sky-scene--night #sky-galaxy-core stop { stop-color: var(--sky-galaxy); }
+    .sky-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .sky-veil {
+      position: absolute;
+      inset: -20%;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(-65%);
+      background: linear-gradient(105deg, transparent 36%, var(--veil) 49%, transparent 63%);
+    }
+    html.is-theme-flowing .sky-veil {
+      animation: sky-flow 900ms cubic-bezier(.22, .1, .3, 1) both;
+    }
+    @keyframes sky-flow {
+      0% { opacity: 0; transform: translateX(-65%); }
+      28% { opacity: 1; }
+      100% { opacity: 0; transform: translateX(65%); }
+    }
+
+    .window-rig {
+      --frame-stretch: 1;
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      top: 50%;
+      width: 120vw;
+      height: 118vh;
+      height: 118svh;
+      transform:
+        translate(-50%, -50%)
+        translate3d(
+          calc(var(--rig-x, 0px) + var(--cross-shift-x, 0px)),
+          calc(var(--rig-y, 0px) + var(--cross-shift-y, 0px)),
+          calc(var(--camera-depth) * -1)
+        )
+        rotateX(var(--rig-rx, 0deg))
+        rotateZ(-.18deg)
+        scale(calc(var(--rig-scale, 1) * var(--rig-zoom, 1) * var(--window-depth-scale, 1)));
+      transform-origin: 50% 50%;
+      transform-style: preserve-3d;
+      pointer-events: none;
+      will-change: transform;
+    }
+    .window-chrome { display: contents; }
+    .window-cutout-layer,
+    .window-frame-layer {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      height: 100%;
+      aspect-ratio: 4 / 3;
+      transform: translate(-50%, -50%) scaleX(var(--frame-stretch));
+      transform-origin: 50% 50%;
+      pointer-events: none;
+    }
+    .window-cutout-layer { z-index: 1; }
+    .window-frame-layer { z-index: 3; }
+    .window-stage { position: absolute; inset: 0; }
+    .window-stage svg { width: 100%; height: 100%; overflow: visible; }
+    #window-assembly { filter: drop-shadow(12px 16px 18px var(--shadow)); }
+    #window-assembly g[style*="fill:var(--window-frame"] { fill: url(#window-wood-grain) !important; }
+    .window-plaque {
+      position: absolute;
+      z-index: 9;
+      left: 11%;
+      top: 9%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 130px;
+      height: 60px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--plaque-border);
+      background-color: var(--wood-plaque-bg);
+      background-image:
+        radial-gradient(ellipse 8px 3px at 27% 68%, var(--wood-plaque-knot) 0 38%, transparent 70%),
+        radial-gradient(ellipse 4px 2px at 72% 34%, var(--wood-plaque-knot) 0 38%, transparent 72%),
+        repeating-linear-gradient(93deg, transparent 0 8px, var(--wood-plaque-line) 8px 9px, transparent 9px 14px),
+        linear-gradient(108deg, var(--wood-plaque-sheen), transparent 32% 68%, rgba(0, 0, 0, .055));
+      color: var(--plaque-ink);
+      box-shadow: 0 4px 0 var(--plaque-shadow), 0 10px 18px var(--shadow);
+      font-family: 'Mrs Saint Delafield', var(--font-hand);
+      font-size: 28px;
+      line-height: 1;
+      letter-spacing: .01em;
+      white-space: nowrap;
+      text-decoration: none;
+      pointer-events: auto;
+      transform: rotate(-.7deg);
+      transform-origin: 50% 0;
+    }
+    .plaque-label { position: relative; z-index: 1; display: inline-block; }
+    .window-plaque::before,
+    .window-plaque::after {
+      content: '';
+      position: absolute;
+      top: -16px;
+      width: 1px;
+      height: 16px;
+      background: var(--metal);
+    }
+    .window-plaque::before { left: 19%; }
+    .window-plaque::after { right: 19%; }
+    .window-plaque:hover { filter: brightness(1.06); }
+    .window-clock {
+      position: absolute;
+      z-index: 9;
+      right: 11%;
+      top: 8.6%;
+      width: 76px;
+      height: 76px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--clock-ink);
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .window-clock::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: -14px;
+      width: 1px;
+      height: 14px;
+      background: var(--metal);
+    }
+    .clock-face { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 0 var(--window-shadow)) drop-shadow(0 8px 10px var(--shadow)); }
+    .clock-hand { transform-box: view-box; transform-origin: 32px 35px; transition: transform 760ms cubic-bezier(.2, .72, .22, 1); }
+    .clock-hand--hour { transform: rotate(-38deg); }
+    .clock-hand--minute { transform: rotate(72deg); }
+    .clock-sun { display: block; }
+    .clock-moon { display: none; }
+    html[data-theme='nightfall'] .clock-hand--hour { transform: rotate(58deg); }
+    html[data-theme='nightfall'] .clock-hand--minute { transform: rotate(-34deg); }
+    html[data-theme='nightfall'] .clock-sun { display: none; }
+    html[data-theme='nightfall'] .clock-moon { display: block; }
+    .window-clock:hover .clock-face { filter: drop-shadow(0 3px 0 var(--window-shadow)) drop-shadow(0 8px 13px var(--shadow)) brightness(1.04); }
+    .window-plaque:focus-visible,
+    .window-clock:focus-visible { outline-color: var(--accent-strong); outline-offset: 6px; }
+    .room-cutout {
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      top: 50%;
+      width: 68.3333%;
+      aspect-ratio: 328 / 256;
+      transform: translate(-50%, -50%);
+      box-shadow:
+        0 0 0 100vmax var(--room-wall),
+        inset 0 0 28px color-mix(in srgb, var(--window-shadow) 24%, transparent);
+      transition: box-shadow 700ms ease 150ms;
+    }
+    .window-sky-patch {
+      display: none;
+      position: absolute;
+      z-index: 1;
+      left: 15.8333%;
+      top: 14.4444%;
+      width: 68.3333%;
+      aspect-ratio: 328 / 256;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--sky-top), var(--sky-mid) 62%, var(--sky-low));
+    }
+    .window-sky-patch::after {
+      content: '';
+      position: absolute;
+      left: -10%; right: -10%; bottom: 0;
+      height: 35%;
+      background: color-mix(in srgb, var(--sky-deep) 68%, var(--ink));
+      clip-path: polygon(0 68%, 16% 50%, 29% 62%, 42% 34%, 56% 56%, 70% 44%, 84% 63%, 100% 46%, 100% 100%, 0 100%);
+      opacity: .7;
+    }
+    .window-keyframe { display: none; }
+    .window-keyframe.is-active { display: block; }
+
+    .scene-intro {
+      position: absolute;
+      z-index: 8;
+      left: clamp(24px, 5.8vw, 96px);
+      top: clamp(126px, 20vh, 200px);
+      width: min(330px, 24vw);
+      transition: opacity 480ms ease, transform 620ms cubic-bezier(.2, .7, .2, 1), visibility 0s linear 480ms;
+    }
+    .intro-eyebrow {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      color: var(--faint);
+      font-family: var(--font-mono);
+      font-size: 8px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    .intro-time { white-space: nowrap; color: var(--accent); }
+    .scene-intro h1 {
+      margin: 0 0 22px;
+      font-family: var(--font-serif);
+      font-size: clamp(34px, 3.7vw, 50px);
+      line-height: 1.42;
+      letter-spacing: .03em;
+    }
+    .scene-intro h1 em { color: var(--accent-strong); font-style: normal; }
+    .intro-sub {
+      max-width: 310px;
+      margin-bottom: 22px;
+      color: var(--muted);
+      font-family: var(--font-serif);
+      font-size: 14px;
+      line-height: 1.9;
+    }
+    .intro-actions { margin-bottom: 30px; }
+    .intro-skip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      color: var(--accent-strong);
+      font-family: var(--font-serif);
+      font-size: 13px;
+      text-decoration: none;
+      border-bottom: 1px solid var(--line);
+    }
+    .intro-skip span { transition: transform 180ms ease; }
+    .intro-skip:hover span { transform: translateY(3px); }
+    .intro-note {
+      max-width: 235px;
+      margin: 0;
+      color: var(--faint);
+      font-family: var(--font-hand);
+      font-size: 18px;
+      line-height: 1.55;
+      transform: rotate(-1.2deg);
+    }
+    .noscript-copy {
+      max-width: 290px;
+      margin: 16px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+    .scene.is-open .scene-intro {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-18px);
+      pointer-events: none;
+    }
+
+    .article-field {
+      position: absolute;
+      z-index: 2;
+      left: 15.8333%;
+      top: 14.4444%;
+      width: 68.3333%;
+      height: 71.1111%;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 620ms ease, visibility 0s linear 620ms;
+    }
+    .scene.is-fields-visible .article-field {
+      opacity: var(--field-alpha, 1);
+      visibility: visible;
+      transition: opacity 720ms ease;
+    }
+    .article-field a, .article-field button { pointer-events: auto; }
+    .scene.is-fields-inert .article-field,
+    .scene.is-fields-inert .article-field a,
+    .scene.is-fields-inert .article-field button { pointer-events: none; }
+    .field-inner {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      padding: clamp(10px, 2.4vh, 28px) 0;
+      transform: translate3d(0, var(--field-drift, 0px), 0);
+      will-change: transform;
+    }
+    .field-heading {
+      position: absolute !important;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .field-kicker { margin-bottom: 12px; }
+    .field-heading h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1px;
+      line-height: 1;
+    }
+    .field-sub {
+      margin: 0;
+      color: var(--muted);
+      font-family: var(--font-serif);
+      font-size: 13px;
+      line-height: 1.8;
+    }
+    .for-nightfall { display: none; }
+    html[data-theme='nightfall'] .for-nightfall { display: inline; }
+    html[data-theme='nightfall'] .for-daybreak { display: none; }
+    .window-notes {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      pointer-events: none;
+    }
+    .sky-note {
+      position: absolute;
+      left: var(--star-x, 50%);
+      top: var(--star-y, 50%);
+      z-index: 1;
+      width: 54px;
+      height: 54px;
+      margin: 0;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .sky-note:nth-child(1) { --star-x: 26%; --star-y: 17%; --star-size: 30px; --star-angle: -7deg; --star-opacity: .95; }
+    .sky-note:nth-child(2) { --star-x: 69%; --star-y: 29%; --star-size: 36px; --star-angle: 4deg; --star-opacity: .88; }
+    .sky-note:nth-child(3) { --star-x: 31%; --star-y: 43%; --star-size: 31px; --star-angle: 9deg; --star-opacity: .8; }
+    .sky-note:nth-child(4) { --star-x: 66%; --star-y: 57%; --star-size: 26px; --star-angle: -5deg; --star-opacity: .86; }
+    .sky-note:nth-child(5) { --star-x: 29%; --star-y: 70%; --star-size: 38px; --star-angle: 2deg; --star-opacity: .96; }
+    .sky-note:nth-child(6) { --star-x: 64%; --star-y: 80%; --star-size: 29px; --star-angle: -3deg; --star-opacity: .82; }
+    .sky-note:hover,
+    .sky-note:focus-within,
+    .sky-note:has(.star-link.is-peeking) { z-index: 4; }
+    .star-link {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100%;
+      min-width: 44px;
+      min-height: 44px;
+      color: var(--glyph);
+      text-decoration: none;
+      pointer-events: auto;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .star-mark {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: var(--star-size, 30px);
+      height: var(--star-size, 30px);
+      opacity: var(--star-opacity, 1);
+      transform: rotate(var(--star-angle, 0deg)) scale(var(--star-scale, 1));
+      transform-origin: 50% 50%;
+    }
+    .star-mark::before {
+      content: '';
+      position: absolute;
+      inset: -28%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(235, 242, 238, .18), transparent 70%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .star-mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .star-mark .star-spark { display: none; }
+    html[data-theme='nightfall'] .star-mark .star-bird { display: none; }
+    html[data-theme='nightfall'] .star-mark .star-spark { display: block; filter: drop-shadow(0 0 7px rgba(226, 236, 246, .3)); }
+    html[data-theme='nightfall'] .star-mark { color: var(--star-ink); }
+    html[data-theme='nightfall'] .star-mark::before { opacity: 1; }
+    .star-link:hover .star-mark,
+    .star-link:focus-visible .star-mark { color: var(--accent-strong); }
+    .star-link:focus-visible .star-mark { outline: 2px solid var(--accent); outline-offset: 7px; }
+    .star-tip {
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      left: calc(100% + 10px);
+      width: clamp(170px, 18vw, 280px);
+      padding: 10px 12px;
+      background: color-mix(in srgb, var(--paper) 94%, transparent);
+      box-shadow: 0 10px 24px var(--shadow);
+      color: var(--ink);
+      text-align: left;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-50%) translateX(-4px) scale(.985);
+      transition: opacity 300ms ease, transform 360ms cubic-bezier(.22, .72, .2, 1), visibility 0s linear 360ms;
+    }
+    .sky-note:nth-child(even) .star-tip {
+      left: auto;
+      right: calc(100% + 10px);
+      transform: translateY(-50%) translateX(4px) scale(.985);
+    }
+    .star-link:hover .star-tip,
+    .star-link:focus-visible .star-tip,
+    .star-link.is-peeking .star-tip {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(-50%) translateX(0) scale(1);
+    }
+    /* the card fades in first, then the title and its summary follow */
+    .star-title,
+    .star-excerpt {
+      opacity: 0;
+      transition: opacity 240ms ease;
+    }
+    .star-link:hover .star-title,
+    .star-link:focus-visible .star-title,
+    .star-link.is-peeking .star-title { opacity: 1; transition-delay: 110ms; }
+    .star-link:hover .star-excerpt,
+    .star-link:focus-visible .star-excerpt,
+    .star-link.is-peeking .star-excerpt { opacity: 1; transition-delay: 200ms; }
+    .star-title {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: clamp(15px, 1.12vw, 18px);
+      line-height: 1.5;
+      letter-spacing: .015em;
+    }
+    .star-excerpt {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-family: var(--font-serif);
+      font-size: 11.5px;
+      line-height: 1.65;
+    }
+    /* title-only tag: a small paper slip that leaves neighbouring stars in
+       view; long titles wrap, the backing stays for legibility */
+    .star-tip.is-title-only { width: clamp(150px, 16vw, 230px); padding: 7px 10px; }
+    .star-tip.is-title-only .star-title { font-size: clamp(14px, 1.02vw, 16px); }
+    .all-articles {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 44px;
+      margin-top: clamp(8px, 1.6vh, 18px);
+      padding: 0 2px;
+      color: var(--accent-strong);
+      font-family: var(--font-serif);
+      font-size: 14px;
+      text-decoration: none;
+      border-bottom: 1px solid var(--line);
+    }
+    .all-articles span { color: var(--faint); font-family: var(--font-mono); font-size: 8px; letter-spacing: .1em; }
+    .static-note { display: none; margin: 18px 0 0; color: var(--faint); font-size: 11px; }
+
+    .scroll-cue {
+      position: absolute;
+      z-index: 6;
+      left: clamp(24px, 5.8vw, 96px);
+      bottom: clamp(24px, 4vh, 46px);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--faint);
+      font-family: var(--font-mono);
+      font-size: 8px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      transition: opacity 300ms ease;
+    }
+    .scroll-cue-line { width: 38px; height: 1px; background: var(--line); }
+    .scene.is-open .scroll-cue { opacity: 0; }
+
+    .desk-rise {
+      position: absolute;
+      left: 0;
+      top: calc(var(--eye-y) + var(--desk-drop));
+      z-index: 3;
+      width: 100%;
+      height: 0;
+      pointer-events: none;
+      user-select: none;
+      /* Fixed horizontal plane at the desk's own depth in front of the eye.
+         Scroll only changes the shared camera; the desk never flips itself. */
+      transform:
+        translate3d(0, 0, calc(var(--camera-depth) * -1))
+        rotateX(90deg);
+      transform-origin: 50% 0;
+      transform-style: preserve-3d;
+    }
+    .desk-rise-sheet {
+      position: absolute;
+      left: 0;
+      top: var(--desk-preview-top, 166px);
+      width: 100%;
+      /* Compensate the final eye-to-desk depth for the whole sheet:
+         background, padding, the notebook clone and the footer keep one scale. */
+      transform: scale(var(--desk-preview-scale, 1.23));
+      transform-origin: 50% 0;
+    }
+    /* The sheet rebuilds the whole screen the reader lands on at p=1, not just
+       the notebook: the desk keeps its minimum height down to the footer, and
+       the footer follows. Without that minimum the preview stopped at the
+       notebook and the rest of the viewport showed the bare scene wall. */
+    .desk-preview {
+      min-height: calc(100vh - var(--footer-height));
+      min-height: calc(100svh - var(--footer-height));
+      padding: clamp(72px, 12vh, 128px) 0 0;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 118px, color-mix(in srgb, var(--room-shadow) 8%, transparent) 118px 119px),
+        var(--desk);
+      box-shadow: 0 -1px 0 color-mix(in srgb, var(--room-shadow) 38%, transparent);
+      transform: translateY(0);
+      transform-origin: 50% 0;
+    }
+    .desk-preview-footer { display: flow-root; }
+    .desk-rise .desk-inner { width: min(1180px, calc(100% - var(--page-pad) * 2)); }
+    .desk-rise a { color: inherit; text-decoration: none; }
+    .scene .desk-rise { visibility: hidden; }
+    .scene.is-desk-preview .desk-rise { visibility: visible; }
+
+    .desk {
+      position: relative;
+      z-index: 1;
+      /* Meet the preview exactly when the sticky scene releases at p=1. */
+      margin-top: -100vh;
+      margin-top: -100svh;
+      /* At p=1 the desk and the footer fill exactly one screen: the footer
+         keeps its own height and the desk takes what is left, so a shorter
+         desk never leaves a blank strip under the footer. */
+      min-height: calc(100vh - var(--footer-height));
+      min-height: calc(100svh - var(--footer-height));
+      overflow: hidden;
+      padding: clamp(72px, 12vh, 128px) 0 0;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 118px, color-mix(in srgb, var(--room-shadow) 8%, transparent) 118px 119px),
+        var(--desk);
+      transition: background-color 520ms ease 120ms;
+    }
+    .desk-inner {
+      position: relative;
+      z-index: 1;
+      width: min(1180px, calc(100% - var(--page-pad) * 2));
+      margin: 0 auto;
+      /* Part of the old visible heading height, handed back to the desk as
+         empty surface between the sill and the open notebook. Tune here. */
+      --desk-gap: clamp(48px, 8vh, 96px);
+    }
+    /* The visible heading is gone; the section keeps its accessible name and
+       the no-script hint, so the header itself no longer takes any height. */
+    .desk-heading {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      margin-bottom: 0;
+    }
+    .desk-heading p {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-family: var(--font-serif);
+      font-size: 13px;
+      line-height: 1.9;
+    }
+    .notebook {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+      margin-top: var(--desk-gap, 0);
+      background: var(--notebook);
+      color: var(--ink);
+      box-shadow: 0 28px 70px var(--shadow), 0 1px 0 color-mix(in srgb, var(--paper) 36%, transparent);
+      transition: background-color 500ms ease 140ms, color 380ms ease 140ms;
+    }
+    .notebook::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      top: 0; bottom: 0; left: 52.5%;
+      width: 1px;
+      background: var(--notebook-line);
+      box-shadow: 14px 0 34px -22px color-mix(in srgb, var(--ink) 42%, transparent);
+      pointer-events: none;
+    }
+    .notebook-page { min-width: 0; padding: clamp(28px, 4.4vw, 60px); }
+    .notebook-page + .notebook-page { border-left: 1px solid color-mix(in srgb, var(--notebook-line) 48%, transparent); }
+    /* The page that ends with the handwritten note is a column, so the note can
+       claim the lower part of the page instead of trailing the last link. */
+    .notebook-page:has(.hand-note) { display: flex; flex-direction: column; }
+    .notebook-page h3 {
+      margin: 0 0 17px;
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 500;
+    }
+    .desk-index { list-style: none; margin: 0; padding: 0; }
+    .desk-index a {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: start;
+      min-height: 48px;
+      padding: 11px 0;
+      border-top: 1px solid var(--notebook-line);
+      text-decoration: none;
+    }
+    .desk-index a:hover .desk-item-title,
+    .desk-index a:focus-visible .desk-item-title { color: var(--accent-strong); }
+    .desk-item-no { padding-top: 2px; color: var(--accent); font-family: var(--font-mono); font-size: 9px; }
+    .desk-item-title { display: block; font-family: var(--font-serif); font-size: 16px; line-height: 1.55; }
+    .desk-item-meta { display: block; margin-top: 2px; color: var(--faint); font-family: var(--font-mono); font-size: 8px; letter-spacing: .04em; }
+    .desk-item-arrow { padding-top: 2px; color: var(--faint); font-size: 13px; }
+    .desk-all {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-top: 16px;
+      color: var(--accent-strong);
+      font-family: var(--font-serif);
+      font-size: 13px;
+      text-decoration: none;
+      border-bottom: 1px solid var(--notebook-line);
+    }
+    .category-list, .tag-list { list-style: none; margin: 0 0 32px; padding: 0; }
+    .category-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--notebook-line);
+      color: var(--muted);
+      font-family: var(--font-serif);
+      font-size: 13px;
+    }
+    .category-list span { color: var(--faint); font-family: var(--font-mono); font-size: 8px; }
+    /* the page is a flex column here, so the link's own margin no longer
+       collapses with the list's; keep the original 32px between them */
+    .desk-about { margin-top: 0; }
+    .desk-about .desk-all { margin-top: 0; }
+    .hand-note {
+      margin: auto 0 0;
+      padding-top: clamp(28px, 6vh, 56px);
+      color: var(--accent);
+      font-family: var(--font-hand);
+      font-size: 24px;
+      line-height: 1.2;
+      transform: rotate(-1deg);
+    }
+
+    .page-view {
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: clamp(112px, 15vh, 168px) 0 clamp(70px, 9vh, 110px);
+      background: var(--bg);
+      animation: view-enter 440ms ease both;
+    }
+    @keyframes view-enter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+    .page-shell { width: min(1180px, calc(100% - var(--page-pad) * 2)); margin: 0 auto; }
+    .reading-shell { width: min(760px, calc(100% - var(--page-pad) * 2)); }
+    .page-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      min-height: 44px;
+      margin-bottom: clamp(42px, 7vh, 74px);
+      border-bottom: 1px solid var(--soft-line);
+    }
+    .page-topbar a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: .05em;
+      text-decoration: none;
+    }
+    .page-topbar a:hover { color: var(--accent-strong); }
+    .reading-kicker { margin-bottom: 18px; color: var(--accent-strong); }
+    .reading-title {
+      margin: 0 0 20px;
+      font-family: var(--font-serif);
+      font-size: clamp(34px, 5.4vw, 56px);
+      line-height: 1.35;
+      letter-spacing: .015em;
+    }
+    /* A title with a colon prefers to break right after it, so neither half is
+       left with one or two trailing characters; a half that still cannot fit
+       wraps wherever it has to. */
+    .reading-title.has-colon { word-break: keep-all; overflow-wrap: anywhere; }
+    .reading-deck {
+      max-width: 650px;
+      margin-bottom: 26px;
+      color: var(--muted);
+      font-family: var(--font-serif);
+      font-size: 17px;
+      line-height: 1.9;
+    }
+    .reading-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      margin-bottom: clamp(40px, 7vh, 68px);
+      color: var(--faint);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: .08em;
+    }
+    .reading-meta span + span::before { content: '·'; margin-right: 20px; color: var(--line); }
+    .reading-body {
+      font-family: var(--font-serif);
+      font-size: clamp(17px, 1.3vw, 18px);
+      line-height: 2.12;
+      letter-spacing: .012em;
+    }
+    .reading-body p { margin: 0 0 1.55em; }
+    .reading-body h2 {
+      margin: 2.5em 0 .9em;
+      font-family: var(--font-serif);
+      font-size: clamp(21px, 2vw, 26px);
+      line-height: 1.55;
+    }
+    .reading-body blockquote {
+      margin: 2.4em 0;
+      padding: 4px 0 4px 22px;
+      border-left: 1px solid var(--line);
+      color: var(--muted);
+      font-style: italic;
+    }
+    .reading-body blockquote p:last-child { margin-bottom: 0; }
+    .reading-end {
+      margin-top: clamp(52px, 8vh, 84px);
+      padding-top: 28px;
+      border-top: 1px solid var(--soft-line);
+    }
+    .reading-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px 24px;
+      margin: 0 0 30px;
+    }
+    .reading-nav a, .reading-back {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .reading-nav a:hover, .reading-back:hover { color: var(--accent-strong); }
+    .reading-back { border-bottom: 1px solid var(--line); }
+    .archive-heading { margin-bottom: clamp(32px, 5vh, 48px); }
+    .archive-heading h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(38px, 6vw, 68px);
+      line-height: 1.3;
+      letter-spacing: .02em;
+    }
+    .archive-heading p { margin: 14px 0 0; color: var(--muted); font-family: var(--font-serif); font-size: 14px; line-height: 1.9; }
+    .archive-grid { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: clamp(34px, 7vw, 92px); align-items: start; }
+    .archive-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+    .archive-entry {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) 22px;
+      gap: 16px;
+      align-items: start;
+      min-height: 44px;
+      padding: 22px 0;
+      border-bottom: 1px solid var(--soft-line);
+      text-decoration: none;
+    }
+    .archive-no { padding-top: 4px; color: var(--accent); font-family: var(--font-mono); font-size: 10px; }
+    .archive-meta { display: block; margin-bottom: 5px; color: var(--faint); font-family: var(--font-mono); font-size: 8px; letter-spacing: .07em; text-transform: uppercase; }
+    .archive-title { margin: 0 0 6px; font-family: var(--font-serif); font-size: clamp(20px, 2.4vw, 27px); line-height: 1.5; font-weight: 500; }
+    .archive-excerpt { margin: 0; color: var(--muted); font-family: var(--font-serif); font-size: 13px; line-height: 1.85; }
+    .archive-arrow { padding-top: 4px; color: var(--faint); }
+    .archive-entry:hover .archive-title,
+    .archive-entry:focus-visible .archive-title { color: var(--accent-strong); }
+    .archive-aside { border-top: 1px solid var(--line); }
+    .archive-aside h2 { margin: 18px 0 10px; color: var(--faint); font-family: var(--font-mono); font-size: 9px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; }
+    .archive-aside ul { list-style: none; margin: 0 0 30px; padding: 0; }
+    .archive-aside li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; color: var(--muted); font-family: var(--font-serif); font-size: 13px; }
+    .archive-aside span { color: var(--faint); font-family: var(--font-mono); font-size: 8px; }
+    .archive-aside p { color: var(--muted); font-family: var(--font-serif); font-size: 12px; line-height: 1.9; }
+    .archive-aside a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--accent-strong);
+      font-family: var(--font-serif);
+      font-size: 13px;
+      text-decoration: none;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .site-footer {
+      padding: 0 var(--page-pad);
+      background: var(--bg);
+      border-top: 1px solid var(--soft-line);
+      transition: background-color 500ms ease 120ms;
+    }
+    .footer-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 28px;
+      align-items: center;
+      width: min(1180px, 100%);
+      min-height: var(--footer-height);
+      margin: 0 auto;
+      color: var(--faint);
+      font-size: 12px;
+    }
+    .footer-mark { margin: 0 0 5px; color: var(--ink); font-family: var(--font-mono); font-size: 17px; letter-spacing: .16em; }
+    .footer-note { margin: 0; font-family: var(--font-serif); font-size: 13px; }
+    .footer-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; }
+    .footer-nav a, .to-top {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      letter-spacing: .04em;
+      text-decoration: none;
+    }
+    .footer-nav a:hover, .to-top:hover { color: var(--accent-strong); }
+    .to-top { justify-self: end; }
+    .site-footer.is-reading .to-top { color: var(--accent-strong); }
+
+    .scene.is-crossing { cursor: progress; }
+    .scene.is-crossing .window-rig { will-change: transform; }
+    .scene.is-crossing .article-field a,
+    .scene.is-crossing .window-plaque,
+    .scene.is-crossing .window-clock { pointer-events: none; }
+    .scene.is-crossing .window-plaque,
+    .scene.is-crossing .window-clock { cursor: default; }
+    .scene.is-crossing .article-field a { cursor: progress; }
+    .scene.is-crossing .star-tip {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      transition: none !important;
+      pointer-events: none !important;
+    }
+    .scene.is-crossing .plaque-label { visibility: hidden !important; }
+    .scene.is-crossing .desk-rise { visibility: hidden !important; }
+
+    /* The preview and the real desk meet at the end of the sticky scene. */
+    .scene.is-handoff {
+      transition: none !important;
+      background-color: transparent;
+      pointer-events: none;
+    }
+    /* The sticky track still spans the viewport; let the real desk receive clicks. */
+    .story:has(.scene.is-handoff) { pointer-events: none; }
+    .scene.is-handoff .scene-camera {
+      opacity: 0;
+      visibility: hidden;
+      transition: none !important;
+    }
+    /* The preview never paints over the real desk once the handoff is on. */
+    .scene.is-handoff .desk-rise { visibility: hidden; }
+
+    @media (max-width: 980px) {
+      :root { --track-height: 330vh; }
+      .window-rig {
+        width: 118vw;
+        height: 104vh;
+        height: 104svh;
+      }
+      .window-plaque { left: 14vw; top: 8.5%; width: 124px; height: 58px; padding: 0 10px; font-size: 26px; }
+      .window-clock { right: 14vw; top: 8%; width: 70px; height: 70px; }
+      .star-mark { --star-scale: .92; }
+      .star-tip { width: clamp(168px, 28vw, 240px); padding: 9px 11px; }
+      .star-tip.is-title-only { width: clamp(150px, 24vw, 200px); padding: 7px 9px; }
+      .star-title { font-size: clamp(14px, 1.8vw, 17px); }
+      .star-excerpt { font-size: 11px; }
+      .archive-grid { grid-template-columns: minmax(0, 1fr); }
+      .archive-aside { max-width: 420px; }
+    }
+
+    @media (max-width: 760px) {
+      :root { --page-pad: 18px; --track-height: 310vh; --footer-height: 0px; }
+      .masthead {
+        grid-template-columns: 1fr auto;
+        gap: 0 10px;
+        min-height: 0;
+        padding: 10px 16px 7px;
+      }
+      .brand { font-size: 24px; letter-spacing: .02em; }
+      .mode-ident { display: none; }
+      .mode-stage { display: none; }
+      .masthead-tools { gap: 7px; }
+      .theme-choice { padding: 0 4px; }
+      .theme-choice--day { font-size: 18px; }
+      .theme-choice--night { font-size: 10px; }
+      .theme-telegraph { width: 46px; }
+      .telegraph { width: 46px; height: 34px; }
+      .window-rig { width: 124vw; height: 108vh; height: 108svh; }
+      .window-plaque { left: 15vw; top: 7.5%; width: 112px; height: 52px; padding: 0 9px; font-size: 24px; }
+      .window-clock { right: 15vw; top: 7%; width: 60px; height: 60px; }
+      .star-mark { --star-scale: .82; }
+      .star-tip { width: clamp(168px, 32vw, 230px); padding: 8px 10px; }
+      .star-tip.is-title-only { width: clamp(150px, 34vw, 190px); padding: 7px 9px; }
+      .star-title { font-size: 15px; }
+      .star-excerpt { font-size: 11.5px; }
+      .desk { padding-top: 64px; }
+      .desk-preview { padding-top: 64px; }
+      .desk-preview { transform: translateY(0); }
+      .desk-inner { width: calc(100% - var(--page-pad) * 2); }
+      .notebook { grid-template-columns: minmax(0, 1fr); }
+      .notebook::before { display: none; }
+      .notebook-page { padding: 28px 22px 32px; }
+      .notebook-page + .notebook-page { border-left: 0; border-top: 1px solid var(--notebook-line); }
+      .page-topbar { margin-bottom: 38px; }
+      .reading-deck { font-size: 15px; }
+      .reading-body { font-size: 16.5px; line-height: 2.05; }
+      .archive-entry { grid-template-columns: 30px minmax(0, 1fr) 16px; gap: 10px; padding: 17px 0; }
+      .archive-excerpt { display: none; }
+      .footer-inner { grid-template-columns: 1fr auto; gap: 10px 18px; padding: 22px 0; min-height: 0; }
+      .footer-note { grid-column: 1; }
+      .footer-nav { grid-column: 1 / -1; justify-content: flex-start; order: 3; gap: 0 16px; }
+      .to-top { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+    }
+
+    @media (max-width: 620px) {
+      .star-tip { width: 168px; }
+      .star-tip.is-title-only { width: 150px; }
+      .star-title { font-size: 14px; }
+      .star-excerpt { font-size: 11px; }
+    }
+
+    @media (max-width: 980px) and (max-height: 640px) {
+      .window-rig { height: 96vh; height: 96svh; }
+      .window-plaque { width: 108px; height: 48px; padding: 0 8px; font-size: 21px; letter-spacing: .01em; }
+      .window-clock { width: 52px; height: 52px; }
+      .star-mark { --star-scale: .8; }
+      .star-tip { width: clamp(150px, 24vw, 190px); padding: 7px 9px; }
+      .star-tip.is-title-only { width: clamp(138px, 22vw, 168px); padding: 6px 8px; }
+      .star-tip.is-title-only .star-title { font-size: 13px; }
+      .star-title { font-size: 13px; }
+      .star-excerpt { font-size: 10.5px; }
+    }
+
+    /* Static fallback: reduced motion, or JavaScript unavailable. */
+    :is(html.is-static, html:not(.js)) .tg-lever { transition: none; }
+    :is(html.is-static, html:not(.js)) .telegraph path,
+    :is(html.is-static, html:not(.js)) .telegraph rect,
+    :is(html.is-static, html:not(.js)) .telegraph circle,
+    :is(html.is-static, html:not(.js)) .telegraph .tg-sky { transition: none; }
+    :is(html.is-static, html:not(.js)) .story-track { height: auto !important; }
+    :is(html.is-static, html:not(.js)) .scene-sticky {
+      position: relative !important;
+      top: auto !important;
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+      background: var(--bg);
+    }
+    :is(html.is-static, html:not(.js)) .scene-world {
+      position: relative !important;
+      inset: auto !important;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(30px, 6vh, 58px);
+      padding: clamp(108px, 15vh, 160px) var(--page-pad) clamp(56px, 9vh, 96px);
+      background: radial-gradient(ellipse at 50% 28%, var(--room-wall), var(--bg) 76%);
+    }
+    :is(html.is-static, html:not(.js)) .scene-camera {
+      display: contents !important;
+      transform: none !important;
+    }
+    :is(html.is-static, html:not(.js)) .desk {
+      margin-top: 0 !important;
+      min-height: 0;
+      z-index: auto !important;
+    }
+    :is(html.is-static, html:not(.js)) .sky-world,
+    :is(html.is-static, html:not(.js)) .room-cutout,
+    :is(html.is-static, html:not(.js)) .scroll-cue,
+    :is(html.is-static, html:not(.js)) .desk-rise { display: none !important; }
+    :is(html.is-static, html:not(.js)) .scene-intro {
+      position: relative !important;
+      inset: auto !important;
+      order: 1;
+      width: min(820px, 100%);
+      margin: 0 auto;
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: none !important;
+      pointer-events: auto !important;
+    }
+    :is(html.is-static, html:not(.js)) .scene-intro h1 { font-size: clamp(32px, 5vw, 50px); }
+    :is(html.is-static, html:not(.js)) .window-rig {
+      position: relative !important;
+      inset: auto !important;
+      order: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: min(760px, 100%) !important;
+      height: auto !important;
+      margin: 0 auto;
+      transform: none !important;
+      opacity: 1 !important;
+      z-index: 2;
+    }
+    :is(html.is-static, html:not(.js)) .window-chrome {
+      display: block !important;
+      position: relative;
+      isolation: isolate;
+      width: min(600px, 92vw);
+      aspect-ratio: 4 / 3;
+      margin: 0 auto;
+    }
+    :is(html.is-static, html:not(.js)) .window-cutout-layer,
+    :is(html.is-static, html:not(.js)) .window-frame-layer {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      aspect-ratio: auto !important;
+      transform: none !important;
+    }
+    :is(html.is-static, html:not(.js)) .window-sky-patch { display: block; }
+    :is(html.is-static, html:not(.js)) .window-keyframe { display: none !important; }
+    :is(html.is-static, html:not(.js)) .window-keyframe[data-window-keyframe='4'] { display: block !important; }
+    :is(html.is-static, html:not(.js)) .article-field {
+      position: relative !important;
+      inset: auto !important;
+      order: 3;
+      display: block;
+      width: min(680px, 100%);
+      height: auto !important;
+      margin: clamp(28px, 5vh, 48px) auto 0;
+      overflow: visible;
+      opacity: 1 !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      z-index: 3;
+    }
+    :is(html.is-static, html:not(.js)) .article-field a,
+    :is(html.is-static, html:not(.js)) .article-field button { pointer-events: auto !important; }
+    :is(html.is-static, html:not(.js)) .field-inner {
+      display: block;
+      height: auto;
+      padding: 0;
+      transform: none !important;
+    }
+    :is(html.is-static, html:not(.js)) .field-heading {
+      position: static !important;
+      width: auto;
+      height: auto;
+      padding: 0;
+      margin: 0 0 18px;
+      overflow: visible;
+      clip: auto;
+      white-space: normal;
+    }
+    :is(html.is-static, html:not(.js)) .field-heading h2 { font-size: clamp(24px, 4vw, 34px); }
+    :is(html.is-static, html:not(.js)) .window-notes {
+      position: static !important;
+      inset: auto !important;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      gap: 2px;
+      pointer-events: auto;
+    }
+    :is(html.is-static, html:not(.js)) .sky-note,
+    :is(html.is-static, html:not(.js)) .sky-note:nth-child(2),
+    :is(html.is-static, html:not(.js)) .sky-note:nth-child(3),
+    :is(html.is-static, html:not(.js)) .sky-note:nth-child(4),
+    :is(html.is-static, html:not(.js)) .sky-note:nth-child(5),
+    :is(html.is-static, html:not(.js)) .sky-note:nth-child(6) {
+      position: static !important;
+      inset: auto !important;
+      width: 100% !important;
+      height: auto !important;
+      margin: 0;
+      transform: none !important;
+      pointer-events: auto;
+    }
+    :is(html.is-static, html:not(.js)) .star-link {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 44px;
+      padding: 12px 0;
+      color: var(--ink);
+    }
+    :is(html.is-static, html:not(.js)) .star-mark { display: none !important; }
+    :is(html.is-static, html:not(.js)) .star-tip {
+      position: static;
+      display: block;
+      width: auto;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      opacity: 1 !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      transform: none !important;
+      transition: none !important;
+    }
+    :is(html.is-static, html:not(.js)) .star-title {
+      opacity: 1 !important;
+      transition: none !important;
+      font-size: clamp(18px, 2vw, 22px);
+      line-height: 1.5;
+    }
+    :is(html.is-static, html:not(.js)) .star-excerpt { opacity: 1 !important; transition: none !important; display: block; margin-top: 4px; font-size: 12px; }
+    :is(html.is-static, html:not(.js)) .mode-stage { display: none; }
+
+    /* ---- production-window additions: real data, reading and fallbacks ---- */
+    .classic-return {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--accent-strong);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: .04em;
+      text-decoration: none;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--line);
+    }
+    .classic-return:hover { color: var(--ink); border-bottom-color: var(--accent); }
+    .masthead-tools .classic-return { margin-right: 2px; }
+    body[data-view='error'] .masthead {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition: opacity 320ms ease, transform 320ms ease, visibility 0s;
+    }
+    .nojs-banner {
+      position: relative;
+      z-index: 210;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px 16px;
+      padding: 12px var(--page-pad);
+      border-bottom: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--muted);
+      font-family: var(--font-serif);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .nojs-banner strong { color: var(--ink); font-weight: 500; }
+    .nojs-banner a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--accent-strong);
+      text-decoration: none;
+      border-bottom: 1px solid var(--line);
+    }
+    .field-loading,
+    .loading-row {
+      margin: 0;
+      padding: 12px 0;
+      color: var(--faint);
+      font-family: var(--font-serif);
+      font-size: 12px;
+      line-height: 1.8;
+      list-style: none;
+    }
+    .field-loading { position: absolute; inset: auto 0 0; }
+    html:not(.js) .field-loading,
+    html:not(.js) .loading-row { display: none !important; }
+    .nojs-inline {
+      margin: 0;
+      color: var(--muted);
+      font-family: var(--font-serif);
+      font-size: 13px;
+      line-height: 1.9;
+    }
+    .nojs-inline a { color: var(--accent-strong); }
+
+    .reading-title:focus,
+    #archive-title:focus,
+    #data-error-title:focus { outline: none; }
+    .reading-cover {
+      margin: 0 0 clamp(36px, 6vh, 58px);
+      border: 1px solid var(--soft-line);
+      background: var(--paper-soft);
+      overflow: hidden;
+    }
+    .reading-cover img {
+      display: block;
+      width: 100%;
+      max-height: 440px;
+      object-fit: cover;
+    }
+    .reading-body {
+      overflow-wrap: anywhere;
+    }
+    .reading-body h1,
+    .reading-body h2,
+    .reading-body h3,
+    .reading-body h4 {
+      margin: 2.25em 0 .8em;
+      font-family: var(--font-serif);
+      font-weight: 500;
+      line-height: 1.5;
+      scroll-margin-top: 96px;
+    }
+    .reading-body h1 { font-size: clamp(26px, 2.7vw, 34px); }
+    .reading-body h2 { font-size: clamp(21px, 2vw, 26px); }
+    .reading-body h3 { font-size: clamp(18px, 1.6vw, 21px); }
+    .reading-body h4 { font-size: 17px; }
+    .reading-body > :first-child { margin-top: 0; }
+    .reading-body a {
+      color: var(--accent-strong);
+      text-decoration: underline;
+      text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      text-underline-offset: 4px;
+    }
+    .reading-body a:hover { text-decoration-color: var(--accent-strong); }
+    .reading-body ul,
+    .reading-body ol {
+      margin: 0 0 1.55em;
+      padding-left: 1.6em;
+    }
+    .reading-body li { margin: .35em 0; }
+    .reading-body li > p { margin: .35em 0; }
+    .reading-body li::marker { color: var(--accent); }
+    .reading-body img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 1.6em auto;
+      box-shadow: 0 16px 42px var(--shadow);
+    }
+    .reading-body figure { margin: 1.8em 0; }
+    .reading-body figcaption {
+      margin-top: 8px;
+      color: var(--faint);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      line-height: 1.7;
+      text-align: center;
+      letter-spacing: .04em;
+    }
+    .reading-body code {
+      padding: .14em .36em;
+      border: 1px solid var(--soft-line);
+      background: color-mix(in srgb, var(--paper-soft) 78%, transparent);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: .84em;
+      overflow-wrap: anywhere;
+    }
+    .reading-body pre {
+      margin: 1.8em 0;
+      padding: 17px 20px 20px;
+      overflow-x: auto;
+      border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.75;
+      tab-size: 2;
+    }
+    .reading-body pre code {
+      display: inline;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font-size: inherit;
+      white-space: pre;
+      overflow-wrap: normal;
+    }
+    .reading-body pre[data-lang]:not([data-lang=''])::before {
+      content: attr(data-lang);
+      display: block;
+      margin: 0 0 10px;
+      color: var(--code-label);
+      font-family: var(--font-mono);
+      font-size: 8px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .reading-body blockquote {
+      margin: 2.4em 0;
+      padding: 4px 0 4px 22px;
+      border-left: 1px solid var(--line);
+      color: var(--muted);
+      font-style: italic;
+    }
+    .reading-body blockquote p:last-child { margin-bottom: 0; }
+    .reading-body table {
+      display: block;
+      width: 100%;
+      margin: 1.7em 0;
+      overflow-x: auto;
+      border-collapse: collapse;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .reading-body th,
+    .reading-body td {
+      min-width: 110px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    .reading-body th { background: var(--paper-soft); font-weight: 600; }
+    .reading-body tr:nth-child(even) td { background: color-mix(in srgb, var(--paper-soft) 42%, transparent); }
+    .reading-body hr {
+      height: 1px;
+      margin: 2.5em 0;
+      border: 0;
+      background: var(--line);
+    }
+    .reading-body .empty-hint { color: var(--faint); }
+    .reading-error {
+      padding: 22px 0 8px;
+      border-top: 1px solid var(--soft-line);
+    }
+    .reading-error p { color: var(--muted); }
+    .reading-error a { color: var(--accent-strong); }
+
+    .error-shell { max-width: 760px; }
+    .error-shell h1 {
+      margin: 0 0 20px;
+      font-family: var(--font-serif);
+      font-size: clamp(34px, 5vw, 54px);
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .error-shell > p {
+      max-width: 640px;
+      color: var(--muted);
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 2;
+    }
+    .error-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px 26px;
+      margin-top: 28px;
+    }
+    .error-actions button,
+    .error-actions a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: .04em;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .error-actions button:hover,
+    .error-actions a:hover { border-color: var(--accent); color: var(--accent-strong); }
+
+    @media (max-width: 760px) {
+      .classic-return { font-size: 11px; letter-spacing: 0; }
+      .reading-body table { font-size: 12px; }
+      .reading-body pre { padding: 15px 16px 18px; font-size: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        transition-delay: 0ms !important;
+      }
+      .sky-veil { display: none !important; }
+    }
+    /* ---------- mode transition: the pane that crosses the reload ----------
+       Keep this block in sync with the copy in index.html. It is inline so the
+       first paint already carries the window; an external sheet would land
+       after the room had flashed on screen. */
+    .mt-veil {
+      --mt-bg: #0b0e12;
+      --mt-line: rgba(170, 201, 231, .15);
+      --mt-glare: rgba(255, 255, 255, .05);
+      --mt-vignette: rgba(0, 0, 0, .48);
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      display: none;
+      overflow: clip;
+      pointer-events: none;
+      contain: layout paint;
+    }
+    html[data-mt] .mt-veil { display: block; }
+    html[data-mt$="-paper"] .mt-veil {
+      --mt-bg: #fbf7ee;
+      --mt-line: rgba(84, 66, 40, .26);
+      --mt-glare: rgba(255, 255, 255, .28);
+      --mt-vignette: rgba(92, 74, 46, .14);
+    }
+    html[data-mt$="-ink"] .mt-veil {
+      --mt-bg: #08080a;
+      --mt-line: rgba(232, 226, 215, .2);
+      --mt-glare: rgba(255, 255, 255, .055);
+      --mt-vignette: rgba(0, 0, 0, .42);
+    }
+    html[data-mt$="-blue"] .mt-veil {
+      --mt-bg: #0b0e12;
+      --mt-line: rgba(170, 201, 231, .15);
+      --mt-glare: rgba(255, 255, 255, .05);
+      --mt-vignette: rgba(0, 0, 0, .5);
+    }
+    html[data-mt$="-day"] .mt-veil {
+      --mt-bg: #f6f8fc;
+      --mt-line: rgba(30, 42, 58, .15);
+      --mt-glare: rgba(255, 255, 255, .55);
+      --mt-vignette: rgba(30, 58, 138, .08);
+    }
+
+    .mt-panes { position: absolute; inset: 0; display: flex; }
+    .mt-pane {
+      position: relative;
+      width: 50%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--mt-bg);
+      will-change: transform;
+    }
+    .mt-pane-l {
+      transform: translateX(-100%);
+      box-shadow: inset -20px 0 30px -26px var(--mt-vignette);
+    }
+    .mt-pane-r {
+      transform: translateX(100%);
+      box-shadow: inset 20px 0 30px -26px var(--mt-vignette);
+    }
+    html[data-mt^="in-"] .mt-pane-l,
+    html[data-mt^="in-"] .mt-pane-r { transform: translateX(0); }
+
+    .mt-pane::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      z-index: 2;
+      background: var(--mt-line);
+    }
+    .mt-pane-l::before { right: 0; }
+    .mt-pane-r::before { left: 0; }
+    .mt-pane::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 44%;
+      height: 1px;
+      z-index: 2;
+      opacity: .45;
+      background: var(--mt-line);
+    }
+
+    .mt-glare {
+      position: absolute;
+      top: 0;
+      width: 200%;
+      height: 100%;
+      background: linear-gradient(106deg, transparent 34%, var(--mt-glare) 47%, transparent 60%);
+    }
+    .mt-pane-l .mt-glare { left: 0; }
+    .mt-pane-r .mt-glare { right: 0; }
+    .mt-shade {
+      position: absolute;
+      top: 0;
+      width: 200%;
+      height: 100%;
+      background: radial-gradient(130% 120% at 50% 44%, transparent 52%, var(--mt-vignette) 100%);
+    }
+    .mt-pane-l .mt-shade { left: 0; }
+    .mt-pane-r .mt-shade { right: 0; }
+
+    .mt-solid {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to right, transparent calc(50% - .5px), var(--mt-line) calc(50% - .5px), var(--mt-line) calc(50% + .5px), transparent calc(50% + .5px)),
+        linear-gradient(to bottom, transparent calc(44% - .5px), var(--mt-line) calc(44% - .5px), var(--mt-line) calc(44% + .5px), transparent calc(44% + .5px)),
+        radial-gradient(130% 120% at 50% 44%, transparent 52%, var(--mt-vignette) 100%),
+        var(--mt-bg);
+    }
+    html[data-mt^="in-"] .mt-solid,
+    html.mt-to-classic .mt-solid { display: none; }
+    html.mt-to-window .mt-panes { opacity: 0; visibility: hidden; }
+    html.mt-covered .mt-panes { opacity: 1; visibility: visible; }
+    html.mt-covered .mt-pane-l,
+    html.mt-covered .mt-pane-r { transform: translateX(0); }
+    html.mt-covered .mt-solid { clip-path: inset(0 0 0 0) !important; opacity: 0; transition: opacity 90ms linear; }
+
+    html.mt-go .mt-pane-l { animation: mt-open-l 460ms cubic-bezier(.62, 0, .3, 1) 120ms both; }
+    html.mt-go .mt-pane-r { animation: mt-open-r 460ms cubic-bezier(.62, 0, .3, 1) 120ms both; }
+    @keyframes mt-open-l {
+      from { transform: translateX(0); }
+      to { transform: translateX(-100%); }
+    }
+    @keyframes mt-open-r {
+      from { transform: translateX(0); }
+      to { transform: translateX(100%); }
+    }
+
+    html[data-mt^="out-"] body { pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .mt-veil { display: none !important; }
+    }
+  </style>
+</head>
+<body data-view="scene">
+  <!-- mode transition: the same pane index.html owns. It covers the room on
+       the first paint and opens once the scene is ready. -->
+  <div id="mt-veil" class="mt-veil" aria-hidden="true">
+    <div class="mt-panes">
+      <div class="mt-pane mt-pane-l"><span class="mt-glare"></span><span class="mt-shade"></span></div>
+      <div class="mt-pane mt-pane-r"><span class="mt-glare"></span><span class="mt-shade"></span></div>
+    </div>
+    <div class="mt-solid"></div>
+  </div>
+  <noscript>
+    <div class="nojs-banner" role="status">
+      <strong>Windows 模式需要 JavaScript 来读取站点已发布的文章。</strong>
+      <span>静态降级页不提供文章列表。</span>
+      <a href="index.html#/">返回经典模式阅读全部文章 →</a>
+    </div>
+  </noscript>
+  <div id="top" class="page-origin" aria-hidden="true"></div>
+  <nav class="skip-links" aria-label="快捷跳转">
+    <a href="#desk">跳到书桌目录</a>
+    <a href="#archive" data-instant>跳过开窗动画，直接打开全部文章</a>
+  </nav>
+
+  <header class="masthead">
+    <a class="brand" href="#top" aria-label="Cyanote，返回 Windows 模式">CYANOTE</a>
+    <div class="mode-ident" aria-label="当前页面：Windows">
+      <span class="mode-square" aria-hidden="true"></span>
+      <span class="mode-zh">Windows</span>
+      <span class="mode-stage" id="mode-stage" aria-hidden="true">01 / 关窗</span>
+    </div>
+    <div class="masthead-tools">
+      <a class="index-shortcut" href="#desk">索引</a>
+      <a class="classic-return" href="index.html#/" data-classic-return>返回经典模式</a>
+      <div class="theme-switch" role="group" aria-label="昼夜主题">
+        <button class="theme-choice theme-choice--day" type="button" data-theme-choice="daybreak" aria-pressed="true" aria-label="Daybreak，暖纸白天，当前主题">Daybreak</button>
+        <button class="theme-telegraph" type="button" data-theme-toggle aria-pressed="false" aria-label="Daybreak 已开启，切换到 Nightfall 夜间模式">
+          <svg class="telegraph" viewBox="0 0 60 44" aria-hidden="true" focusable="false">
+            <rect class="tg-flange" x="3" y="41" width="54" height="3" rx="1"/>
+            <circle class="tg-rivet" cx="6.2" cy="42.5" r=".85"/>
+            <circle class="tg-rivet" cx="53.8" cy="42.5" r=".85"/>
+            <path class="tg-rim" d="M8 42a22 22 0 0 1 44 0z"/>
+            <path class="tg-rim-lo" d="M11.6 42a18.4 18.4 0 0 1 36.8 0"/>
+            <path class="tg-rim-hi" d="M10.1 36.67A20.6 20.6 0 0 1 21.29 23.33"/>
+            <path class="tg-face" d="M12.4 42a17.6 17.6 0 0 1 35.2 0z"/>
+            <path class="tg-ring" d="M12.9 42a17.1 17.1 0 0 1 34.2 0"/>
+            <path class="tg-tick tg-tick--major" d="M25.13 29.95l-1.27-3.16M20.97 32.65l-2.36-2.45M18.74 35.5l-2.94-1.7M34.87 29.95l1.27-3.16M39.03 32.65l2.36-2.45M41.26 35.5l2.94-1.7"/>
+            <path class="tg-tick tg-tick--minor" d="M27.21 27.67l-.34-1.77M22.05 29.76l-.98-1.51M18.5 33.01l-1.42-1.11M32.79 27.67l.34-1.77M37.95 29.76l.98-1.51M41.5 33.01l1.42-1.11"/>
+            <g class="tg-sky tg-sky--day">
+              <path class="tg-sun-ray" d="M25.6 30.35v-.6M25.6 35.25v.6M23.15 32.8h-.6M28.05 32.8h.6M23.87 31.07l-.43-.43M27.33 31.07l.43-.43M23.87 34.53l-.43.43M27.33 34.53l.43.43"/>
+              <circle class="tg-sun" cx="25.6" cy="32.8" r="1.9"/>
+              <circle class="tg-sun-hi" cx="25.1" cy="32.3" r=".55" opacity=".85"/>
+              <g class="tg-cloud">
+                <circle cx="30.2" cy="35" r="1.7"/>
+                <circle cx="33.3" cy="33.8" r="2.2"/>
+                <circle cx="36.3" cy="34.9" r="1.6"/>
+                <rect x="28.5" y="35.1" width="9.4" height="2.1" rx="1"/>
+              </g>
+              <circle class="tg-cloud-hi" cx="32.55" cy="33.05" r=".8" opacity=".65"/>
+            </g>
+            <g class="tg-sky tg-sky--night">
+              <path class="tg-star" d="M26.2 31.15l.28.77.57.28-.57.28-.28.77-.28-.77-.57-.28.57-.28z"/>
+              <circle class="tg-star" cx="29.5" cy="34.4" r=".55"/>
+              <circle class="tg-star" cx="31" cy="31.2" r=".5"/>
+              <circle class="tg-star" cx="24.6" cy="34.3" r=".5"/>
+              <circle class="tg-moon" cx="33.5" cy="33" r="2.8"/>
+              <circle class="tg-moon-cut" cx="34.95" cy="32.25" r="2.3"/>
+            </g>
+            <path class="tg-index" d="M30 29.4l-1.7-3.2h3.4z"/>
+            <g class="tg-lever">
+              <path class="tg-rod" d="M30 42V13.8"/>
+              <rect class="tg-ferrule" x="27.5" y="14" width="5" height="2.4" rx="1"/>
+              <circle class="tg-knob" cx="30" cy="11" r="3.4"/>
+              <circle class="tg-knob-hi" cx="28.9" cy="9.9" r="1.1"/>
+            </g>
+            <path class="tg-hub" d="M25.4 42a4.6 4.6 0 0 1 9.2 0z"/>
+            <path class="tg-hub-cap" d="M27.9 42a2.1 2.1 0 0 1 4.2 0z"/>
+          </svg>
+        </button>
+        <button class="theme-choice theme-choice--night" type="button" data-theme-choice="nightfall" aria-pressed="false" aria-label="切换到 Nightfall，夜间模式">Nightfall</button>
+      </div>
+    </div>
+  </header>
+  <p class="visually-hidden" id="theme-status" role="status" aria-live="polite"></p>
+
+  <main id="main">
+    <div id="scene-root">
+      <section class="story" aria-labelledby="intro-title">
+        <div class="story-track" id="story-track">
+          <div class="scene scene-sticky" id="scene">
+            <div class="scene-world">
+              <div class="scene-camera">
+                <div class="sky-world" aria-hidden="true">
+                <div class="sky-scene sky-scene--day">
+                  <svg class="sky-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" focusable="false">
+                    <g fill="#eadfba" opacity=".78">
+                      <rect x="906" y="286" width="76" height="10"/>
+                      <rect x="894" y="296" width="100" height="20"/>
+                      <rect x="886" y="316" width="116" height="34"/>
+                      <rect x="894" y="350" width="100" height="16"/>
+                      <rect x="906" y="366" width="76" height="8"/>
+                    </g>
+                    <g fill="#f2eee0" opacity=".38">
+                      <rect x="176" y="178" width="116" height="5"/>
+                      <rect x="198" y="185" width="150" height="5"/>
+                      <rect x="1110" y="126" width="102" height="4"/>
+                      <rect x="1140" y="133" width="132" height="4"/>
+                      <rect x="732" y="212" width="66" height="4"/>
+                    </g>
+                    <g fill="#f1ead9" opacity=".54">
+                      <rect x="118" y="760" width="1204" height="140"/>
+                    </g>
+                    <path fill="#a9bbba" opacity=".55" d="M0 720H82V702H152V714H232V686H322V704H392V728H0Z"/>
+                    <path fill="#859a99" opacity=".55" d="M0 750H60V732H132V744H212V716H302V738H386V724H470V750H562V736H642V760H0Z"/>
+                    <path fill="#d2c4ad" d="M0 760H1440V900H0Z"/>
+                    <path fill="#a5aea3" opacity=".48" d="M0 794H92V778H176V790H266V770H344V786H438V776H528V798H0Z"/>
+                    <g fill="#f1eadb" opacity=".42">
+                      <rect x="246" y="812" width="54" height="4"/>
+                      <rect x="972" y="830" width="86" height="4"/>
+                    </g>
+                  </svg>
+                </div>
+                <div class="sky-scene sky-scene--night">
+                  <svg class="sky-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" focusable="false">
+                    <defs>
+                      <radialGradient id="sky-galaxy-core" cx="50%" cy="50%" r="50%">
+                        <stop offset="0" stop-color="#9fb2c4" stop-opacity=".2" />
+                        <stop offset=".55" stop-color="#8ba0b4" stop-opacity=".09" />
+                        <stop offset="1" stop-color="#8ba0b4" stop-opacity="0" />
+                      </radialGradient>
+                    </defs>
+                    <g class="sky-galaxy" shape-rendering="geometricPrecision" fill="url(#sky-galaxy-core)">
+                      <ellipse cx="470" cy="392" rx="330" ry="96" transform="rotate(-13 470 392)" />
+                      <ellipse cx="800" cy="330" rx="350" ry="92" transform="rotate(-12 800 330)" />
+                      <ellipse cx="1120" cy="242" rx="330" ry="86" transform="rotate(-17 1120 242)" />
+                      <ellipse cx="1044" cy="266" rx="150" ry="70" transform="rotate(-17 1044 266)" />
+                    </g>
+                    <g class="sky-field" data-sky-field></g>
+                    <path class="sky-hill-a" d="M0 720H82V702H152V714H232V686H322V704H392V728H0Z"/>
+                    <path class="sky-hill-b" d="M0 750H60V732H132V744H212V716H302V738H386V724H470V750H562V736H642V760H0Z"/>
+                    <path class="sky-ground" d="M0 760H1440V900H0Z"/>
+                    <path class="sky-hill-c" d="M0 794H92V778H176V790H266V770H344V786H438V776H528V798H0Z"/>
+                    <g fill="#c6b477" opacity=".75">
+                      <rect x="106" y="810" width="3" height="5"/>
+                      <rect x="350" y="824" width="3" height="5"/>
+                      <rect x="1006" y="812" width="3" height="5"/>
+                    </g>
+                  </svg>
+                </div>
+                <div class="sky-veil"></div>
+              </div>
+
+              <h1 class="visually-hidden" id="intro-title">把窗推开，让风先进来。</h1>
+
+              <div class="window-rig">
+                <div class="window-chrome">
+                  <div class="window-cutout-layer">
+                    <div class="window-sky-patch" aria-hidden="true"></div>
+                    <div class="room-cutout" aria-hidden="true"></div>
+                  </div>
+                  <div class="window-frame-layer">
+                    <div class="window-stage" aria-hidden="true">
+                  <!-- QWEN WINDOW ASSET START -->
+                  <svg id="window-assembly" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+                    <defs>
+                      <pattern id="window-wood-grain" width="64" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(-1.2)">
+                        <rect width="64" height="24" fill="var(--window-frame, #ddd5c2)"/>
+                        <g fill="none" stroke="var(--window-grain, #84745f)" stroke-width=".65" stroke-linecap="round" opacity="var(--window-grain-opacity, .14)">
+                          <path d="M-5 6c12 2 24-2 37 0s22 3 35 1"/>
+                          <path d="M-3 14c14-3 27 3 41 0s18-2 29-1"/>
+                          <path d="M2 21c9-1 18 2 27 1s16-2 27-1"/>
+                        </g>
+                        <g fill="var(--window-grain, #84745f)" opacity=".1">
+                          <ellipse cx="17" cy="11" rx="2.3" ry=".75"/>
+                          <ellipse cx="49" cy="19" rx="3.1" ry="1"/>
+                        </g>
+                      </pattern>
+                    </defs>
+                    <g id="window-fixed-frame">
+                      <g style="fill:var(--window-shadow,#777065)">
+                        <path d="M60 22h360v4H60z" opacity=".3"/>
+                        <path d="M46 330h388v6H46z" opacity=".26"/>
+                        <path d="M420 26h4v276h-4z" opacity=".5"/>
+                        <path d="M400 46h4v256h-4zM76 46h4v256h-4z" opacity=".28"/>
+                        <path d="M48 314h384v4H48z" opacity=".5"/>
+                        <path d="M78 326h324v4H78z" opacity=".45"/>
+                      </g>
+                      <g style="fill:var(--window-frame,#ddd5c2);stroke:var(--window-shadow,#777065);stroke-width:2">
+                        <path d="M56 24h368v22H56z"/>
+                        <path d="M56 46h24v256H56z"/>
+                        <path d="M400 46h24v256h-24z"/>
+                        <path d="M48 302h384v16H48z"/>
+                        <path d="M76 318h328v12H76z"/>
+                      </g>
+                      <g style="fill:var(--window-edge,#f4ecda)">
+                        <path d="M58 26h364v4H58z" opacity=".65"/>
+                        <path d="M58 48h4v252h-4z" opacity=".5"/>
+                        <path d="M50 303h380v4H50z" opacity=".6"/>
+                        <path d="M78 320h3v8h-3z" opacity=".4"/>
+                      </g>
+                      <g style="fill:var(--window-reveal,#8d8574)">
+                        <path d="M80 46h320v6H80z" opacity=".5"/>
+                        <path d="M80 52h6v250H80z" opacity=".55"/>
+                        <path d="M394 52h6v250h-6z" opacity=".55"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--window-shadow,#777065);stroke-width:2" opacity=".4">
+                        <path d="M84 52v250"/>
+                        <path d="M396 52v250"/>
+                        <path d="M80 49h320"/>
+                      </g>
+                      <g style="fill:var(--metal,#4d5150)">
+                        <path d="M81 303h14v11H81z" opacity=".9"/>
+                        <path d="M385 303h14v11h-14z" opacity=".9"/>
+                      </g>
+                      <g style="fill:var(--window-edge,#f4ecda)">
+                        <path d="M83 305h10v2H83z" opacity=".45"/>
+                        <path d="M387 305h10v2h-10z" opacity=".45"/>
+                      </g>
+                      <circle cx="88" cy="308" r="3" style="fill:var(--metal-dark,#2f3332)"/>
+                      <circle cx="392" cy="308" r="3" style="fill:var(--metal-dark,#2f3332)"/>
+                    </g>
+                  
+                    <g class="window-keyframe is-active" data-window-keyframe="0">
+                      <g style="fill:var(--window-frame,#ddd5c2);fill-rule:evenodd;stroke:var(--window-shadow,#777065);stroke-width:2">
+                        <path d="M86 48H239V300H86Z M97 65H222V160H97Z M97 178H222V282H97Z"/>
+                        <path d="M394 48H241V300H394Z M383 65H258V160H383Z M383 178H258V282H383Z"/>
+                      </g>
+                      <g style="fill:var(--glass,#d8e2df);opacity:.2">
+                        <path d="M97 65H222V160H97Z M97 178H222V282H97Z"/>
+                        <path d="M383 65H258V160H383Z M383 178H258V282H383Z"/>
+                      </g>
+                      <g style="fill:var(--window-shadow,#777065);opacity:.26">
+                        <path d="M222 48h2v252h-2z"/>
+                        <path d="M256 48h2v252h-2z"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--window-edge,#f4ecda);stroke-width:2;opacity:.5">
+                        <path d="M97 161H222M97 283H222"/>
+                        <path d="M383 161H258M383 283H258"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--window-edge,#f4ecda);stroke-width:3;opacity:.38">
+                        <polyline points="108,152 150,72"/>
+                        <polyline points="124,152 166,72"/>
+                        <polyline points="372,152 330,72"/>
+                        <polyline points="356,152 314,72"/>
+                      </g>
+                      <g style="fill:var(--window-shadow,#777065);opacity:.32">
+                        <path d="M210 298h10v1h-10z"/>
+                        <path d="M260 298h10v1h-10z"/>
+                      </g>
+                      <g style="fill:var(--metal-dark,#2f3332)">
+                        <path d="M213 292h4v3h-4z"/>
+                        <path d="M263 292h4v3h-4z"/>
+                      </g>
+                      <g style="fill:var(--metal,#4d5150)">
+                        <path d="M210 295h10v3h-10z"/>
+                        <path d="M260 295h10v3h-10z"/>
+                        <path d="M208 288L210 292L220 292L222 288L220 289L210 289Z"/>
+                        <path d="M272 288L270 292L260 292L258 288L260 289L270 289Z"/>
+                        <path d="M208 288L210 284L220 284L222 288L220 287L210 287Z"/>
+                        <path d="M272 288L270 284L260 284L258 288L260 287L270 287Z"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--metal,#4d5150);stroke-width:4;stroke-linejoin:miter">
+                        <path d="M88 308L108 311L180 315L202 315L215 312L216 306"/>
+                        <path d="M392 308L372 311L300 315L278 315L265 312L264 306"/>
+                      </g>
+                    </g>
+                  
+                    <g class="window-keyframe" data-window-keyframe="1">
+                      <g style="fill:var(--window-frame,#ddd5c2);fill-rule:evenodd;stroke:var(--window-shadow,#777065);stroke-width:2">
+                        <path d="M86 48L208 52V296L86 300Z M97 65L194 68V160L97 160Z M97 178L194 178V279L97 282Z"/>
+                        <path d="M394 48L272 52V296L394 300Z M383 65L286 68V160L383 160Z M383 178L286 178V279L383 282Z"/>
+                      </g>
+                      <g style="fill:var(--glass,#d8e2df);opacity:.2">
+                        <path d="M97 65L194 68V160L97 160Z M97 178L194 178V279L97 282Z"/>
+                        <path d="M383 65L286 68V160L383 160Z M383 178L286 178V279L383 282Z"/>
+                      </g>
+                      <g style="fill:var(--window-shadow,#777065);fill-rule:evenodd;opacity:.05">
+                        <path d="M86 48L208 52V296L86 300Z M97 65L194 68V160L97 160Z M97 178L194 178V279L97 282Z"/>
+                        <path d="M394 48L272 52V296L394 300Z M383 65L286 68V160L383 160Z M383 178L286 178V279L383 282Z"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--window-edge,#f4ecda);stroke-width:2;opacity:.5">
+                        <path d="M97 161L194 161M97 283L194 280"/>
+                        <path d="M383 161L286 161M383 283L286 280"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--window-edge,#f4ecda);stroke-width:3;opacity:.36">
+                        <polyline points="107,154 139,74"/>
+                        <polyline points="122,154 154,74"/>
+                        <polyline points="373,154 341,74"/>
+                        <polyline points="358,154 326,74"/>
+                      </g>
+                      <g style="fill:var(--window-shadow,#777065);opacity:.32">
+                        <path d="M180 296h10v1h-10z" transform="translate(3 -1)"/>
+                        <path d="M290 296h10v1h-10z" transform="translate(-3 -1)"/>
+                      </g>
+                      <g style="fill:var(--metal-dark,#2f3332)">
+                        <path d="M183 290h4v4h-4z" transform="translate(3 -1)"/>
+                        <path d="M294 290h4v4h-4z" transform="translate(-3 -1)"/>
+                      </g>
+                      <g style="fill:var(--metal,#4d5150)">
+                        <path d="M180 293h10v3h-10z" transform="translate(3 -1)"/>
+                        <path d="M290 293h10v3h-10z" transform="translate(-3 -1)"/>
+                        <path d="M178 288L180 292L189 289L191 286L189 287L180 290Z" transform="translate(3 -1)"/>
+                        <path d="M289 286L291 289L300 292L302 288L300 289L291 287Z" transform="translate(-3 -1)"/>
+                        <path d="M178 288L180 284L189 283L191 286L189 285L180 287Z" transform="translate(3 -1)"/>
+                        <path d="M289 286L291 283L300 284L302 288L300 287L291 285Z" transform="translate(-3 -1)"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--metal,#4d5150);stroke-width:4;stroke-linejoin:miter">
+                        <path d="M88 308L108 310L174 313L195 312L206 308L205 302"/>
+                        <path d="M392 308L372 310L306 313L285 312L274 308L275 302"/>
+                      </g>
+                    </g>
+                  
+                    <g class="window-keyframe" data-window-keyframe="2">
+                      <g style="fill:var(--window-frame,#ddd5c2);fill-rule:evenodd;stroke:var(--window-shadow,#777065);stroke-width:2">
+                        <path d="M86 48L175 58V290L86 300Z M97 65L165 74V161L97 160Z M97 178L165 178V274L97 282Z"/>
+                        <path d="M394 48L305 58V290L394 300Z M383 65L315 74V161L383 160Z M383 178L315 178V274L383 282Z"/>
+                      </g>
+                      <g style="fill:var(--glass,#d8e2df);opacity:.2">
+                        <path d="M97 65L165 74V161L97 160Z M97 178L165 178V274L97 282Z"/>
+                        <path d="M383 65L315 74V161L383 160Z M383 178L315 178V274L383 282Z"/>
+                      </g>
+                      <g style="fill:var(--window-shadow,#777065);fill-rule:evenodd;opacity:.1">
+                        <path d="M86 48L175 58V290L86 300Z M97 65L165 74V161L97 160Z M97 178L165 178V274L97 282Z"/>
+                        <path d="M394 48L305 58V290L394 300Z M383 65L315 74V161L383 160Z M383 178L315 178V274L383 282Z"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--window-edge,#f4ecda);stroke-width:2;opacity:.5">
+                        <path d="M97 161L165 162M97 283L165 275"/>
+                        <path d="M383 161L315 162M383 283L315 275"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--window-edge,#f4ecda);stroke-width:2;opacity:.34">
+                        <polyline points="105,156 127,74"/>
+                        <polyline points="117,156 139,74"/>
+                        <polyline points="375,156 353,74"/>
+                        <polyline points="363,156 341,74"/>
+                      </g>
+                      <g style="fill:var(--window-shadow,#777065);opacity:.32">
+                        <path d="M147 295h9v1h-9z" transform="translate(7 -4)"/>
+                        <path d="M324 294h9v1h-9z" transform="translate(-7 -4)"/>
+                      </g>
+                      <g style="fill:var(--metal-dark,#2f3332)">
+                        <path d="M150 289h4v4h-4z" transform="translate(7 -4)"/>
+                        <path d="M327 288h4v4h-4z" transform="translate(-7 -4)"/>
+                      </g>
+                      <g style="fill:var(--metal,#4d5150)">
+                        <path d="M147 292h9v3h-9z" transform="translate(7 -4)"/>
+                        <path d="M324 291h9v3h-9z" transform="translate(-7 -4)"/>
+                        <path d="M146 287L148 291L155 288L157 284L155 285L148 288Z" transform="translate(7 -4)"/>
+                        <path d="M323 284L325 287L332 291L334 287L332 288L325 285Z" transform="translate(-7 -4)"/>
+                        <path d="M146 287L148 283L155 281L157 284L155 283L148 286Z" transform="translate(7 -4)"/>
+                        <path d="M323 284L325 281L332 283L334 287L332 286L325 283Z" transform="translate(-7 -4)"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--metal,#4d5150);stroke-width:4;stroke-linejoin:miter">
+                        <path d="M88 308L103 304L127 298L140 290L146 281L143 274"/>
+                        <path d="M392 308L377 304L353 298L340 290L334 281L337 274"/>
+                      </g>
+                    </g>
+                  
+                    <g class="window-keyframe" data-window-keyframe="3">
+                      <g style="fill:var(--window-frame,#ddd5c2);fill-rule:evenodd;stroke:var(--window-shadow,#777065);stroke-width:2">
+                        <path d="M86 48L144 66V282L86 300Z M97 65L137 81V162L97 160Z M97 178L137 177V267L97 282Z"/>
+                        <path d="M394 48L336 66V282L394 300Z M383 65L343 81V162L383 160Z M383 178L343 177V267L383 282Z"/>
+                      </g>
+                      <g style="fill:var(--glass,#d8e2df);opacity:.2">
+                        <path d="M97 65L137 81V162L97 160Z M97 178L137 177V267L97 282Z"/>
+                        <path d="M383 65L343 81V162L383 160Z M383 178L343 177V267L383 282Z"/>
+                      </g>
+                      <g style="fill:var(--window-shadow,#777065);fill-rule:evenodd;opacity:.15">
+                        <path d="M86 48L144 66V282L86 300Z M97 65L137 81V162L97 160Z M97 178L137 177V267L97 282Z"/>
+                        <path d="M394 48L336 66V282L394 300Z M383 65L343 81V162L383 160Z M383 178L343 177V267L383 282Z"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--window-edge,#f4ecda);stroke-width:2;opacity:.5">
+                        <path d="M97 161L137 163M97 283L137 268"/>
+                        <path d="M383 161L343 163M383 283L343 268"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--window-edge,#f4ecda);stroke-width:2;opacity:.32">
+                        <polyline points="104,158 119,78"/>
+                        <polyline points="113,158 124,100"/>
+                        <polyline points="376,158 361,78"/>
+                        <polyline points="367,158 356,100"/>
+                      </g>
+                      <g style="fill:var(--window-shadow,#777065);opacity:.32">
+                        <path d="M116 294h9v1h-9z" transform="translate(10 -7)"/>
+                        <path d="M355 293h9v1h-9z" transform="translate(-10 -7)"/>
+                      </g>
+                      <g style="fill:var(--metal-dark,#2f3332)">
+                        <path d="M119 288h4v4h-4z" transform="translate(10 -7)"/>
+                        <path d="M358 287h4v4h-4z" transform="translate(-10 -7)"/>
+                      </g>
+                      <g style="fill:var(--metal,#4d5150)">
+                        <path d="M116 291h9v3h-9z" transform="translate(10 -7)"/>
+                        <path d="M355 290h9v3h-9z" transform="translate(-10 -7)"/>
+                        <path d="M116 286L118 290L123 287L125 283L123 284L118 287Z" transform="translate(10 -7)"/>
+                        <path d="M355 283L357 286L362 290L364 286L362 287L357 284Z" transform="translate(-10 -7)"/>
+                        <path d="M116 286L118 282L123 280L125 283L123 282L118 285Z" transform="translate(10 -7)"/>
+                        <path d="M355 283L357 280L362 282L364 286L362 285L357 282Z" transform="translate(-10 -7)"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--metal,#4d5150);stroke-width:4;stroke-linejoin:miter">
+                        <path d="M88 308L101 296L111 286L116 276L116 268L124 264"/>
+                        <path d="M392 308L379 296L369 286L364 276L364 268L356 264"/>
+                      </g>
+                    </g>
+                  
+                    <g class="window-keyframe" data-window-keyframe="4">
+                      <g style="fill:var(--window-frame,#ddd5c2);fill-rule:evenodd;stroke:var(--window-shadow,#777065);stroke-width:2">
+                        <path d="M86 48L144 66V282L86 300Z M97 65L137 81V162L97 160Z M97 178L137 177V267L97 282Z"/>
+                        <path d="M394 48L336 66V282L394 300Z M383 65L343 81V162L383 160Z M383 178L343 177V267L383 282Z"/>
+                      </g>
+                      <g style="fill:var(--glass,#d8e2df);opacity:.2">
+                        <path d="M97 65L137 81V162L97 160Z M97 178L137 177V267L97 282Z"/>
+                        <path d="M383 65L343 81V162L383 160Z M383 178L343 177V267L383 282Z"/>
+                      </g>
+                      <g style="fill:var(--window-shadow,#777065);fill-rule:evenodd;opacity:.15">
+                        <path d="M86 48L144 66V282L86 300Z M97 65L137 81V162L97 160Z M97 178L137 177V267L97 282Z"/>
+                        <path d="M394 48L336 66V282L394 300Z M383 65L343 81V162L383 160Z M383 178L343 177V267L383 282Z"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--window-edge,#f4ecda);stroke-width:2;opacity:.5">
+                        <path d="M97 161L137 163M97 283L137 268"/>
+                        <path d="M383 161L343 163M383 283L343 268"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--window-edge,#f4ecda);stroke-width:2;opacity:.32">
+                        <polyline points="104,158 119,78"/>
+                        <polyline points="113,158 124,100"/>
+                        <polyline points="376,158 361,78"/>
+                        <polyline points="367,158 356,100"/>
+                      </g>
+                      <g style="fill:var(--window-shadow,#777065);opacity:.32">
+                        <path d="M116 294h9v1h-9z" transform="translate(10 -7)"/>
+                        <path d="M355 293h9v1h-9z" transform="translate(-10 -7)"/>
+                      </g>
+                      <g style="fill:var(--metal-dark,#2f3332)">
+                        <path d="M119 288h4v4h-4z" transform="translate(10 -7)"/>
+                        <path d="M358 287h4v4h-4z" transform="translate(-10 -7)"/>
+                      </g>
+                      <g style="fill:var(--metal,#4d5150)">
+                        <path d="M116 291h9v3h-9z" transform="translate(10 -7)"/>
+                        <path d="M355 290h9v3h-9z" transform="translate(-10 -7)"/>
+                        <path d="M116 286L118 290L123 287L125 283L123 284L118 287Z" transform="translate(10 -7)"/>
+                        <path d="M355 283L357 286L362 290L364 286L362 287L357 284Z" transform="translate(-10 -7)"/>
+                      </g>
+                      <g style="fill:none;stroke:var(--metal,#4d5150);stroke-width:4;stroke-linejoin:miter">
+                        <path d="M88 308L101 299L113 290L120 285L127 279L133 275"/>
+                        <path d="M392 308L379 299L367 290L360 285L353 279L347 275"/>
+                      </g>
+                      <g style="fill:var(--metal,#4d5150)">
+                        <path d="M116 286L118 282L123 280L125 283L123 282L118 285Z" transform="translate(10 -7)"/>
+                        <path d="M355 283L357 280L362 282L364 286L362 285L357 282Z" transform="translate(-10 -7)"/>
+                      </g>
+                    </g>
+                  </svg>
+                  <!-- QWEN WINDOW ASSET END -->
+                    </div>
+                  </div>
+                  <a class="window-plaque" href="#top" aria-label="Cyanote，返回顶部"><span class="plaque-label">Cyanote</span></a>
+                <button class="window-clock" id="window-clock" type="button" aria-pressed="false" aria-label="切换到 Nightfall，夜间模式">
+                  <svg class="clock-face" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+                    <path d="M32 2v7" fill="none" stroke="var(--metal)" stroke-width="2"/>
+                    <circle cx="32" cy="9" r="3" fill="none" stroke="var(--metal)" stroke-width="2"/>
+                    <circle cx="32" cy="35" r="24" fill="var(--clock-face)" stroke="var(--clock-rim)" stroke-width="2.5"/>
+                    <circle cx="32" cy="35" r="18" fill="none" stroke="var(--clock-ink)" stroke-width="1" opacity=".22"/>
+                    <g fill="none" stroke="var(--clock-ink)" stroke-width="2" opacity=".65">
+                      <path d="M32 14v3M53 35h-3M32 56v-3M11 35h3"/>
+                    </g>
+                    <g class="clock-sun" fill="none" stroke="var(--clock-accent)" stroke-width="2">
+                      <circle cx="32" cy="35" r="5.5" fill="var(--clock-accent)" fill-opacity=".35"/>
+                      <path d="M32 23v3M32 44v3M20 35h3M41 35h3M24 27l2 2M38 41l2 2M40 27l-2 2M26 41l-2 2"/>
+                    </g>
+                    <g class="clock-moon" fill="var(--clock-accent)">
+                      <path d="M38 27a8.5 8.5 0 1 0 0 16 9.5 9.5 0 0 1 0-16Z"/>
+                    </g>
+                    <g class="clock-hand clock-hand--hour" fill="none" stroke="var(--clock-ink)" stroke-width="3" stroke-linecap="square">
+                      <path d="M32 35V25"/>
+                    </g>
+                    <g class="clock-hand clock-hand--minute" fill="none" stroke="var(--clock-ink)" stroke-width="2" stroke-linecap="square">
+                      <path d="M32 35V19"/>
+                    </g>
+                    <circle cx="32" cy="35" r="2" fill="var(--clock-ink)"/>
+                  </svg>
+                  </button>
+                </div>
+
+                <section class="article-field" id="out-window" aria-labelledby="out-window-title">
+                  <div class="field-inner">
+                    <div class="field-heading">
+                      <h2 id="out-window-title">窗外</h2>
+                    </div>
+                    <ol class="window-notes" data-window-notes aria-busy="true">
+                      <li class="sky-note" data-window-slot="1" hidden></li>
+                      <li class="sky-note" data-window-slot="2" hidden></li>
+                      <li class="sky-note" data-window-slot="3" hidden></li>
+                      <li class="sky-note" data-window-slot="4" hidden></li>
+                      <li class="sky-note" data-window-slot="5" hidden></li>
+                      <li class="sky-note" data-window-slot="6" hidden></li>
+                    </ol>
+                    <p class="field-loading" data-field-loading>正在读取已发布文章…</p>
+                  </div>
+                </section>
+              </div>
+
+                <div class="desk-rise" aria-hidden="true" inert>
+                  <div class="desk-rise-sheet">
+                    <div class="desk-preview" data-desk-preview aria-hidden="true" inert></div>
+                    <div class="desk-preview-footer" data-desk-preview-footer aria-hidden="true" inert></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="desk" id="desk" aria-labelledby="desk-title">
+        <div class="desk-inner">
+          <header class="desk-heading">
+            <h2 id="desk-title" class="visually-hidden">书桌</h2>
+            <noscript><p class="nojs-inline">Windows 模式需要 JavaScript 才能读取站点索引。请使用上方或页脚的<a href="index.html#/">返回经典模式</a>链接。</p></noscript>
+          </header>
+          <div class="notebook">
+            <div class="notebook-page">
+              <h3>目录</h3>
+              <ol class="desk-index" data-desk-index>
+                <li class="loading-row">正在读取已发布文章…</li>
+              </ol>
+              <a class="desk-all" href="#archive">归档 →</a>
+            </div>
+            <div class="notebook-page">
+              <h3>分类</h3>
+              <ul class="category-list" data-category-list>
+                <li class="loading-row">正在读取分类…</li>
+              </ul>
+              <section class="desk-about" id="about" aria-labelledby="about-title">
+                <h3 id="about-title" class="visually-hidden">关于</h3>
+                <a class="desk-all" href="index.html#/about" data-classic-return>关于 →</a>
+              </section>
+              <p class="hand-note">leave the window open.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <article class="page-view" id="article-view" aria-labelledby="article-title" hidden>
+      <div class="page-shell reading-shell">
+        <div class="page-topbar">
+          <a href="#top">← 回到 Windows</a>
+          <a href="#archive">全部文章</a>
+        </div>
+        <header>
+          <p class="eyebrow reading-kicker" id="article-kicker">ARTICLE</p>
+          <h1 class="reading-title" id="article-title" tabindex="-1"></h1>
+          <p class="reading-deck" id="article-deck"></p>
+          <div class="reading-meta">
+            <span id="article-date"></span>
+            <span id="article-category"></span>
+            <span id="article-read"></span>
+          </div>
+        </header>
+        <figure class="reading-cover" id="article-cover" hidden>
+          <img id="article-cover-img" alt="" />
+        </figure>
+        <div class="reading-body" id="article-body"></div>
+        <footer class="reading-end">
+          <nav class="reading-nav" aria-label="文章导航">
+            <a id="article-prev" href="#archive">← 上一篇</a>
+            <a href="#archive">全部文章</a>
+            <a id="article-next" href="#archive">下一篇 →</a>
+          </nav>
+          <a class="reading-back" href="#top">回到 Windows ↓</a>
+        </footer>
+      </div>
+    </article>
+
+    <section class="page-view" id="archive-view" aria-labelledby="archive-title" hidden>
+      <div class="page-shell">
+        <div class="page-topbar">
+          <a href="#top">← 回到 Windows</a>
+        </div>
+        <header class="archive-heading">
+          <h1 id="archive-title" tabindex="-1">全部文章</h1>
+          <p data-archive-intro>正在读取站点已发布文章…</p>
+          <noscript><p class="nojs-inline">归档需要 JavaScript 才能读取。请<a href="index.html#/">返回经典模式</a>阅读全部文章。</p></noscript>
+        </header>
+        <div class="archive-grid">
+          <ol class="archive-list" data-archive-list>
+            <li class="loading-row">正在读取已发布文章…</li>
+          </ol>
+          <aside class="archive-aside" aria-label="索引附注">
+            <h2>分类</h2>
+            <ul data-archive-categories>
+              <li>加载中… <span>—</span></li>
+            </ul>
+            <h2>归档</h2>
+            <ul data-archive-years>
+              <li>加载中… <span>—</span></li>
+            </ul>
+            <h2>关于</h2>
+            <p data-archive-about>正在读取站点说明…</p>
+            <a href="#desk">回到书桌索引</a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="page-view" id="data-error" aria-labelledby="data-error-title" hidden>
+      <div class="page-shell error-shell">
+        <p class="eyebrow">WINDOWS / DATA</p>
+        <h1 id="data-error-title" tabindex="-1">没能打开窗外</h1>
+        <p id="data-error-message">正式文章数据读取失败，因此没有显示任何占位文章。</p>
+        <p>请检查网络或本地预览服务后重试；也可以直接回到经典模式阅读站点内容。</p>
+        <div class="error-actions">
+          <button type="button" id="data-retry">重新读取</button>
+          <a href="index.html#/" data-classic-return>返回经典模式</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-mark">CYANOTE</p>
+        <p class="footer-note" data-footer-note hidden></p>
+      </div>
+      <nav class="footer-nav" aria-label="页脚导航">
+        <a href="#archive">全部文章</a>
+        <a href="#desk">书桌索引</a>
+        <a href="#about">关于</a>
+        <a href="index.html#/" data-classic-return>返回经典模式</a>
+      </nav>
+      <a class="to-top" id="to-top" href="#top">返回顶部 ↑</a>
+    </div>
+  </footer>
+
+  <script src="vendor/marked.min.js"></script>
+  <script src="vendor/purify.min.js"></script>
+  <script src="vendor/prism.js"></script>
+  <script src="vendor/prism-markup.min.js"></script>
+  <script src="vendor/prism-css.min.js"></script>
+  <script src="vendor/prism-clike.min.js"></script>
+  <script src="vendor/prism-javascript.min.js"></script>
+  <script src="vendor/prism-json.min.js"></script>
+  <script src="vendor/prism-bash.min.js"></script>
+  <script src="vendor/prism-python.min.js"></script>
+  <script src="vendor/prism-sql.min.js"></script>
+  <script src="vendor/prism-typescript.min.js"></script>
+  <script src="vendor/prism-yaml.min.js"></script>
+  <script src="vendor/prism-markdown.min.js"></script>
+  <script type="module" src="js/mode-transition.js"></script>
+  <script type="module">
+    import { get } from './js/api.js';
+    import { renderMarkdown } from './js/markdown.js';
+    import { escapeHtml, fmtDate, snippet, wordCount } from './js/util.js';
+
+    (async function () {
+      'use strict';
+
+      var THEME_KEY = 'cyanote-window-theme-v1';
+      var THEME_EXPLICIT_KEY = 'cyanote-window-theme-explicit-v1';
+      var THEME_META = { daybreak: '#e7e1d4', nightfall: '#121213' };
+      var THEME_NAME = { daybreak: 'Daybreak · 暖纸白天', nightfall: 'Nightfall · 夜间模式' };
+      var BASE_TITLE = 'Cyanote · Windows';
+      var WINDOW_ARTICLE_LIMIT = 6;
+      /* true: the star tag carries the title only; false: title + excerpt,
+         kept so the two can be compared side by side */
+      var STAR_TAG_TITLE_ONLY = true;
+      var root = document.documentElement;
+      var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      var prefersReduced = !!(motionQuery && motionQuery.matches);
+      var themeTimer = 0;
+      var articles = [];
+      var ORDER = [];
+      var articlesBySlug = new Map();
+      var metaData = { posts: 0, categories: [], tags: [], archive: [] };
+      var archiveData = [];
+      var siteSettings = {};
+      var state = {
+        view: 'scene',
+        routeKey: '',
+        initialised: false,
+        keyframe: -1,
+        flags: '',
+        handoff: false,
+        deskPreview: false,
+        sceneY: 0,
+        returnFocus: null,
+        transitioning: false,
+        frameRequest: 0,
+        locationRequest: 0,
+        crossing: null,
+        crossingFrame: 0,
+        crossingTimer: 0,
+        crossingSafety: 0
+      };
+
+      var els = {
+        sceneRoot: document.getElementById('scene-root'),
+        track: document.getElementById('story-track'),
+        scene: document.getElementById('scene'),
+        sceneWorld: document.querySelector('.scene-world'),
+        modeStage: document.getElementById('mode-stage'),
+        footer: document.querySelector('.site-footer'),
+        footerNote: document.querySelector('[data-footer-note]'),
+        themeMeta: document.getElementById('theme-color'),
+        themeStatus: document.getElementById('theme-status'),
+        articleView: document.getElementById('article-view'),
+        archiveView: document.getElementById('archive-view'),
+        dataError: document.getElementById('data-error'),
+        dataErrorMessage: document.getElementById('data-error-message'),
+        dataErrorTitle: document.getElementById('data-error-title'),
+        dataRetry: document.getElementById('data-retry'),
+        articleTitle: document.getElementById('article-title'),
+        articleKicker: document.getElementById('article-kicker'),
+        articleDeck: document.getElementById('article-deck'),
+        articleDate: document.getElementById('article-date'),
+        articleCategory: document.getElementById('article-category'),
+        articleRead: document.getElementById('article-read'),
+        articleCover: document.getElementById('article-cover'),
+        articleCoverImg: document.getElementById('article-cover-img'),
+        articleBody: document.getElementById('article-body'),
+        articlePrev: document.getElementById('article-prev'),
+        articleNext: document.getElementById('article-next'),
+        archiveTitle: document.getElementById('archive-title'),
+        archiveIntro: document.querySelector('[data-archive-intro]'),
+        archiveList: document.querySelector('[data-archive-list]'),
+        archiveCategories: document.querySelector('[data-archive-categories]'),
+        archiveYears: document.querySelector('[data-archive-years]'),
+        archiveAbout: document.querySelector('[data-archive-about]'),
+        deskIndex: document.querySelector('[data-desk-index]'),
+        categoryList: document.querySelector('[data-category-list]'),
+        fieldLoading: document.querySelector('[data-field-loading]'),
+        windowRig: document.querySelector('.window-rig'),
+        windowNotes: Array.prototype.slice.call(document.querySelectorAll('#out-window [data-window-slot]')),
+        articleField: document.getElementById('out-window'),
+        windowClock: document.getElementById('window-clock'),
+        themeToggle: document.querySelector('[data-theme-toggle]'),
+        desk: document.getElementById('desk'),
+        deskPreview: document.querySelector('[data-desk-preview]'),
+        deskPreviewFooter: document.querySelector('[data-desk-preview-footer]'),
+        frames: Array.prototype.slice.call(document.querySelectorAll('.window-keyframe'))
+      };
+
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function focusQuietly(el) {
+        if (!el) return;
+        try { el.focus({ preventScroll: true }); }
+        catch (e) { try { el.focus(); } catch (err) {} }
+      }
+
+      function pad2(value) {
+        return String(value).padStart(2, '0');
+      }
+
+      function dateOf(article) {
+        return article.publishedAt || article.updatedAt || '';
+      }
+
+      function categoryOf(article) {
+        return Array.isArray(article.categories) && article.categories.length ? article.categories[0] : '';
+      }
+
+      function categoriesOf(article) {
+        return Array.isArray(article.categories) ? article.categories.filter(Boolean) : [];
+      }
+
+      function articleHref(slug) {
+        return '#read/' + encodeURIComponent(slug);
+      }
+
+      function decodeSlug(value) {
+        try { return decodeURIComponent(value); }
+        catch (e) { return value; }
+      }
+
+      function excerptOf(article, length) {
+        var source = String(article.excerpt || article.content || '').trim();
+        return source ? snippet(source, length) : '';
+      }
+
+      /* Compare a deck with the article opening with markdown noise and
+         whitespace removed, so "the summary only repeats the first lines" can
+         be decided without guessing. */
+      function plainText(value) {
+        return String(value || '')
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+          .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+          .replace(/[`*_~>#]/g, '')
+          .replace(/\s+/g, '');
+      }
+
+      function deckRepeatsOpening(deck, content) {
+        var d = plainText(deck);
+        if (!d) return true;
+        /* skip the article's own leading heading: it belongs to the body, and
+           the page title already carries it */
+        var body = String(content || '').replace(/^\s*#{1,6}\s+[^\r\n]*(?:\r?\n|$)/, '');
+        var opening = plainText(body);
+        if (!opening) return false;
+        if (opening.indexOf(d) !== -1) return true;
+        /* an auto-generated deck starts with the title, so the opening only has
+           to turn up near its start */
+        var head = opening.slice(0, 28);
+        return head.length >= 12 && d.slice(0, 60).indexOf(head) !== -1;
+      }
+
+      /* A long title with a colon gets one break opportunity, right after the
+         colon; the CSS keeps each half whole unless it cannot fit. */
+      var readingTitleHasColon = false;
+
+      function setReadingTitle(title) {
+        var text = String(title || '');
+        var match = text.match(/^(.{4,}?[：:])(.+)$/);
+        readingTitleHasColon = !!match;
+        els.articleTitle.textContent = '';
+        els.articleTitle.classList.toggle('has-colon', readingTitleHasColon);
+        if (!match) {
+          els.articleTitle.textContent = text;
+          return;
+        }
+        els.articleTitle.appendChild(document.createTextNode(match[1]));
+        els.articleTitle.appendChild(document.createElement('wbr'));
+        els.articleTitle.appendChild(document.createTextNode(match[2]));
+      }
+
+      function lineCount(node) {
+        var range = document.createRange();
+        range.selectNodeContents(node);
+        var tops = {};
+        Array.prototype.forEach.call(range.getClientRects(), function (rect) {
+          tops[Math.round(rect.top)] = true;
+        });
+        return Object.keys(tops).length;
+      }
+
+      /* Keeping each half whole is only better while both halves still fit on
+         one line; once either has to break inside, ordinary CJK wrapping
+         leaves a shorter tail. Needs the article view to be visible. */
+      function fitReadingTitle() {
+        if (!readingTitleHasColon) return;
+        var title = els.articleTitle;
+        title.classList.add('has-colon');
+        if (title.firstChild && title.lastChild &&
+            (lineCount(title.firstChild) > 1 || lineCount(title.lastChild) > 1)) {
+          title.classList.remove('has-colon');
+        }
+      }
+
+      function aboutText(length) {
+        var about = String(siteSettings.aboutContent || '').trim();
+        var text = '';
+        if (about) {
+          var plain = [];
+          about.split(/\r?\n/).forEach(function (line) {
+            var value = line.trim();
+            if (!value) return;
+            if (/^#{1,6}\s/.test(value)) return;
+            if (/^(?:---+|\*\*\*+|___+)$/.test(value)) return;
+            if (/^\|/.test(value)) return;
+            value = value.replace(/^>\s?/, '').replace(/^[-*+]\s+/, '');
+            if (value) plain.push(value);
+          });
+          text = snippet(plain.join(' '), length);
+        }
+        return text || 'Cyanote Lite 是一个由本地 Markdown 构建、托管于 GitHub Pages 的纯静态写作站点。Windows 模式直接读取站点正式发布的文章，不附带占位稿件。';
+      }
+
+      function categoryListHTML(categories) {
+        if (!categories.length) return '<li class="loading-row">暂无分类。</li>';
+        return categories.map(function (category) {
+          return '<li>' + escapeHtml(category.name) + ' <span>' + pad2(category.count) + '</span></li>';
+        }).join('');
+      }
+
+      function archiveListHTML() {
+        if (!articles.length) return '<li class="loading-row">暂无已发布文章。</li>';
+        return articles.map(function (article, index) {
+          var category = categoryOf(article);
+          var meta = fmtDate(dateOf(article));
+          if (category) meta += ' · ' + category;
+          if (article.pinned) meta = '置顶 · ' + meta;
+          var excerpt = excerptOf(article, 150);
+          return '<li><a class="archive-entry" href="' + escapeHtml(articleHref(article.slug)) + '"><span class="archive-no">' + pad2(index + 1) + '</span><span><span class="archive-meta">' + escapeHtml(meta) + '</span><h2 class="archive-title">' + escapeHtml(article.title) + '</h2>' + (excerpt ? '<span class="archive-excerpt">' + escapeHtml(excerpt) + '</span>' : '') + '</span><span class="archive-arrow" aria-hidden="true">↗</span></a></li>';
+        }).join('');
+      }
+
+      function updateThemeMeta(theme) {
+        if (els.themeMeta) els.themeMeta.setAttribute('content', THEME_META[theme] || THEME_META.daybreak);
+      }
+
+      function syncThemeUI(theme) {
+        var buttons = document.querySelectorAll('[data-theme-choice]');
+        Array.prototype.forEach.call(buttons, function (button) {
+          var choice = button.getAttribute('data-theme-choice');
+          var active = choice === theme;
+          button.setAttribute('aria-pressed', String(active));
+          if (choice === 'daybreak') {
+            button.setAttribute('aria-label', active ? 'Daybreak，暖纸白天，当前主题' : '切换到 Daybreak，暖纸白天');
+          } else {
+            button.setAttribute('aria-label', active ? 'Nightfall，夜间模式，当前主题' : '切换到 Nightfall，夜间模式');
+          }
+        });
+        if (els.windowClock) {
+          var night = theme === 'nightfall';
+          els.windowClock.setAttribute('aria-pressed', String(night));
+          els.windowClock.setAttribute('aria-label', night ? 'Nightfall 已开启，切换到 Daybreak 暖纸白天' : 'Daybreak 已开启，切换到 Nightfall 夜间模式');
+        }
+        if (els.themeToggle) {
+          var thrown = theme === 'nightfall';
+          els.themeToggle.setAttribute('aria-pressed', String(thrown));
+          els.themeToggle.setAttribute('aria-label', thrown ? 'Nightfall 已开启，切换到 Daybreak 暖纸白天' : 'Daybreak 已开启，切换到 Nightfall 夜间模式');
+        }
+      }
+
+      function setTheme(next, options) {
+        options = options || {};
+        if (next !== 'daybreak' && next !== 'nightfall') return;
+        var current = root.getAttribute('data-theme') || 'daybreak';
+        if (next === current) {
+          syncThemeUI(next);
+          updateThemeMeta(next);
+          return;
+        }
+        root.classList.remove('is-theme-flowing');
+        void root.offsetWidth;
+        root.setAttribute('data-theme', next);
+        syncThemeUI(next);
+        updateThemeMeta(next);
+        if (!prefersReduced && options.animate !== false) {
+          root.classList.add('is-theme-flowing');
+          window.clearTimeout(themeTimer);
+          themeTimer = window.setTimeout(function () {
+            root.classList.remove('is-theme-flowing');
+          }, 1000);
+        }
+        if (options.persist !== false) {
+          /* Windows mode owns its own theme key once the reader picks here:
+             the explicit marker stops later entries from re-deriving the
+             theme from the classic site. Never write cyanote-theme, so the
+             classic site's light/dark preference stays untouched. */
+          try {
+            localStorage.setItem(THEME_KEY, next);
+            localStorage.setItem(THEME_EXPLICIT_KEY, '1');
+          } catch (e) {}
+        }
+        if (options.announce) {
+          els.themeStatus.textContent = '已切换到 ' + THEME_NAME[next];
+        }
+      }
+
+      function setWindowKeyframe(index) {
+        if (state.keyframe === index) return;
+        state.keyframe = index;
+        els.frames.forEach(function (frame, i) {
+          frame.classList.toggle('is-active', i === index);
+        });
+      }
+
+      function setSceneFlags(open, fields, leaving) {
+        var key = (open ? '1' : '0') + (fields ? '1' : '0') + (leaving ? '1' : '0');
+        if (state.flags === key) return;
+        state.flags = key;
+        els.scene.classList.toggle('is-open', open);
+        els.scene.classList.toggle('is-fields-visible', fields);
+        els.scene.classList.toggle('is-leaving', leaving);
+      }
+
+      function syncWindowArticleLimit() {
+        var allowed = ORDER.slice(0, WINDOW_ARTICLE_LIMIT);
+        els.windowNotes.forEach(function (note) {
+          var articleLink = note.querySelector('[data-article]');
+          var slug = articleLink ? articleLink.getAttribute('data-article') : '';
+          note.hidden = !slug || allowed.indexOf(slug) === -1;
+        });
+      }
+
+      function sanitizePreviewClone(clone) {
+        var nodes = [clone].concat(Array.prototype.slice.call(clone.querySelectorAll('*')));
+        nodes.forEach(function (node) {
+          node.removeAttribute('id');
+          node.removeAttribute('tabindex');
+          node.removeAttribute('for');
+          node.removeAttribute('name');
+          node.removeAttribute('aria-labelledby');
+          node.removeAttribute('aria-describedby');
+          node.removeAttribute('aria-controls');
+          node.removeAttribute('aria-expanded');
+          node.removeAttribute('data-article');
+          if (node.tagName === 'A') {
+            node.removeAttribute('href');
+            node.removeAttribute('data-classic-return');
+            node.setAttribute('role', 'presentation');
+          }
+        });
+        return clone;
+      }
+
+      function buildDeskPreview() {
+        if (!els.deskPreview || !els.desk) return;
+        var source = els.desk.querySelector('.desk-inner');
+        if (!source) return;
+        while (els.deskPreview.firstChild) els.deskPreview.removeChild(els.deskPreview.firstChild);
+        els.deskPreview.appendChild(sanitizePreviewClone(source.cloneNode(true)));
+        els.deskPreview.setAttribute('inert', '');
+        els.deskPreview.setAttribute('aria-hidden', 'true');
+        /* The footer is on the same final screen: the preview carries it too,
+           so the handoff swaps two identical screens. */
+        if (els.deskPreviewFooter && els.footer) {
+          while (els.deskPreviewFooter.firstChild) els.deskPreviewFooter.removeChild(els.deskPreviewFooter.firstChild);
+          els.deskPreviewFooter.appendChild(sanitizePreviewClone(els.footer.cloneNode(true)));
+          els.deskPreviewFooter.setAttribute('inert', '');
+          els.deskPreviewFooter.setAttribute('aria-hidden', 'true');
+        }
+      }
+
+      function clearStarPeek() {
+        var peeking = document.querySelectorAll('.star-link.is-peeking');
+        Array.prototype.forEach.call(peeking, function (link) {
+          link.classList.remove('is-peeking');
+        });
+      }
+
+      function setFieldsInert(inert) {
+        var active = !!inert;
+        if (els.scene) els.scene.classList.toggle('is-fields-inert', active);
+        if (els.articleField) {
+          if (active) els.articleField.setAttribute('inert', '');
+          else els.articleField.removeAttribute('inert');
+        }
+      }
+
+      function isCoarseActivation(event) {
+        if (event.pointerType === 'touch' || event.pointerType === 'pen') return true;
+        return !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
+      }
+
+      function storyProgress() {
+        if (!els.track || !els.scene) return 0;
+        var distance = els.track.offsetHeight - els.scene.offsetHeight;
+        if (distance <= 0) return 0;
+        return clamp(-els.track.getBoundingClientRect().top / distance, 0, 1);
+      }
+
+      function smooth01(value) {
+        var t = clamp(value, 0, 1);
+        return t * t * (3 - 2 * t);
+      }
+
+      function syncWindowGeometry() {
+        if (!els.windowRig) return;
+        var baseWidth = els.windowRig.offsetHeight * 4 / 3;
+        if (!baseWidth) return;
+        els.windowRig.style.setProperty('--frame-stretch', (els.windowRig.offsetWidth / baseWidth).toFixed(4));
+        syncDeskPlane();
+      }
+
+      function syncDeskPlane() {
+        if (!els.scene || !els.sceneWorld) return;
+        var h = els.scene.clientHeight || window.innerHeight;
+        var perspective = parseFloat(getComputedStyle(els.sceneWorld).perspective) || 2400;
+        var eye = h * .44;
+        var depth = h * .72;
+        var drop = h * .58;
+        var skyDepth = depth + h * .03;
+        var deskScale = perspective / (perspective + drop);
+        var sheetTop = depth - eye / deskScale;
+        var style = els.sceneWorld.style;
+        style.setProperty('--eye-y', eye.toFixed(1) + 'px');
+        style.setProperty('--camera-depth', depth.toFixed(1) + 'px');
+        style.setProperty('--desk-drop', drop.toFixed(1) + 'px');
+        style.setProperty('--sky-depth', skyDepth.toFixed(1) + 'px');
+        style.setProperty('--window-depth-scale', ((perspective + depth) / perspective).toFixed(5));
+        style.setProperty('--sky-depth-scale', ((perspective + skyDepth) / perspective).toFixed(5));
+        style.setProperty('--desk-preview-scale', (1 / deskScale).toFixed(5));
+        style.setProperty('--desk-preview-top', sheetTop.toFixed(1) + 'px');
+      }
+
+      function syncMasthead(p) {
+        var show = prefersReduced
+          ? !!(els.desk && els.desk.getBoundingClientRect().top < window.innerHeight * .82)
+          : p >= .92;
+        document.body.classList.toggle('masthead-visible', show);
+      }
+
+      var WINDOW_FRAME_STEPS = [0, .05, .105, .16, .215];
+      var WINDOW_FRAME_LABELS = ['01 / 关窗', '02 / 外推', '03 / 半开', '04 / 抬钩', '05 / 挂接'];
+      var WINDOW_OPEN_AT = .23;
+      var WINDOW_FIELDS_AT = .2495;
+      var WINDOW_DRIFT_AT = .23;
+
+      function updateScene() {
+        state.frameRequest = 0;
+        if (state.view !== 'scene') return;
+        var p = storyProgress();
+        var h = els.scene.clientHeight || window.innerHeight;
+        syncMasthead(p);
+        if (prefersReduced) {
+          setFieldsInert(false);
+          state.handoff = false;
+          state.deskPreview = false;
+          if (els.scene) els.scene.classList.remove('is-handoff', 'is-desk-preview');
+          els.modeStage.textContent = '静态 / STILL';
+          return;
+        }
+        var frameStep = 0;
+        for (var i = 1; i < WINDOW_FRAME_STEPS.length; i++) {
+          if (p >= WINDOW_FRAME_STEPS[i]) frameStep = i;
+        }
+        setWindowKeyframe(frameStep);
+        setSceneFlags(p >= WINDOW_OPEN_AT, p >= WINDOW_FIELDS_AT && p < .94, p >= .64);
+
+        var skyProgress = smooth01((p - WINDOW_DRIFT_AT) / .52);
+        var fieldProgress = clamp((p - WINDOW_DRIFT_AT) / .58, 0, 1);
+        var fieldAlpha = p <= .78 ? 1 : 1 - smooth01((p - .78) / .10);
+        var windowProgress = smooth01((p - .66) / .27);
+        var cameraProgress = smooth01((p - .64) / .28);
+        var cameraPitch = cameraProgress * 90;
+        var handoff = p >= .9995;
+        var deskPreview = p >= .66;
+        setFieldsInert(fieldAlpha < .35);
+
+        els.scene.style.setProperty('--sky-drift', (skyProgress * h * -.18).toFixed(1) + 'px');
+        els.scene.style.setProperty('--field-drift', (h * (.02 - .16 * fieldProgress)).toFixed(1) + 'px');
+        els.scene.style.setProperty('--field-alpha', Math.max(0, fieldAlpha).toFixed(3));
+        // The shared camera is the only thing that tilts. The window keeps its
+        // real world position in front of the eye; no extra rig lift or return trip.
+        els.scene.style.setProperty('--camera-pitch', cameraPitch.toFixed(3) + 'deg');
+        els.scene.style.setProperty('--rig-scale', (1 + windowProgress * .035).toFixed(4));
+
+        if (deskPreview !== state.deskPreview) {
+          state.deskPreview = deskPreview;
+          els.scene.classList.toggle('is-desk-preview', deskPreview);
+        }
+        if (handoff !== state.handoff) {
+          state.handoff = handoff;
+          els.scene.classList.toggle('is-handoff', handoff);
+        }
+
+        var label = WINDOW_FRAME_LABELS[frameStep];
+        if (p >= .65) label = '回到桌前';
+        if (els.modeStage.textContent !== label) els.modeStage.textContent = label;
+      }
+
+      function scheduleSceneUpdate() {
+        if (state.frameRequest) return;
+        state.frameRequest = window.requestAnimationFrame(updateScene);
+      }
+
+      function parseRoute() {
+        var raw = (window.location.hash || '').replace(/^#/, '');
+        if (raw.indexOf('read/') === 0) {
+          var slug = decodeSlug(raw.slice(5));
+          if (slug) return { type: 'article', slug: slug, key: 'article:' + slug, hash: raw };
+        }
+        if (raw === 'archive') return { type: 'archive', key: 'archive', hash: raw };
+        if (!raw || raw === 'top' || raw === 'scene') {
+          return { type: 'scene', anchor: null, key: 'scene:top', hash: raw || 'top' };
+        }
+        return { type: 'scene', anchor: raw, key: 'scene:' + raw, hash: raw };
+      }
+
+      function scrollToAnchor(anchor) {
+        if (!anchor) return false;
+        var target = document.getElementById(anchor);
+        if (!target) return false;
+        var y = target.getBoundingClientRect().top + window.scrollY - 96;
+        if (anchor === 'desk' && els.track && els.scene) {
+          // The desk overlaps the sticky scene by 100svh; finish the handoff
+          // instead of landing on the still-covered preview.
+          y = els.track.offsetTop + els.track.offsetHeight - els.scene.offsetHeight;
+        }
+        window.scrollTo(0, Math.max(0, y));
+        return true;
+      }
+
+      function showScene(route, options) {
+        options = options || {};
+        els.sceneRoot.hidden = false;
+        syncWindowGeometry();
+        els.articleView.hidden = true;
+        els.archiveView.hidden = true;
+        els.dataError.hidden = true;
+        document.body.setAttribute('data-view', 'scene');
+        state.view = 'scene';
+        state.routeKey = route.key;
+        document.title = BASE_TITLE;
+        if (prefersReduced) els.modeStage.textContent = '静态 / STILL';
+
+        window.requestAnimationFrame(function () {
+          if (options.anchor) {
+            scrollToAnchor(options.anchor);
+          } else if (typeof options.scrollY === 'number') {
+            window.scrollTo(0, Math.max(0, options.scrollY));
+          } else if (options.initial && !location.hash) {
+            window.scrollTo(0, 0);
+          }
+          scheduleSceneUpdate();
+          window.requestAnimationFrame(function () {
+            scheduleSceneUpdate();
+            if (options.focus) {
+              if (state.returnFocus && document.contains(state.returnFocus)) {
+                focusQuietly(state.returnFocus);
+                state.returnFocus = null;
+              }
+            }
+            if (typeof options.scrollY === 'number') {
+              window.scrollTo(0, Math.max(0, options.scrollY));
+            }
+            scheduleSceneUpdate();
+          });
+        });
+      }
+
+      function clearArticleCover() {
+        if (!els.articleCover || !els.articleCoverImg) return;
+        els.articleCover.hidden = true;
+        els.articleCoverImg.removeAttribute('src');
+        els.articleCoverImg.alt = '';
+      }
+
+      function setArticleMeta(parts) {
+        [els.articleDate, els.articleCategory, els.articleRead].forEach(function (el) {
+          if (!el) return;
+          el.hidden = !el.textContent;
+          if (!el.textContent) el.textContent = '';
+        });
+        if (els.articleDeck) els.articleDeck.hidden = !els.articleDeck.textContent;
+      }
+
+      function renderArticleContent(article) {
+        var index = ORDER.indexOf(article.slug);
+        var categories = categoriesOf(article);
+        var deck = String(article.excerpt || '').trim() || snippet(article.content || '', 220);
+        var words = wordCount(article.content || '');
+
+        /* The kicker only labels the error state now; in normal reading the
+           category already sits in the meta row below the title. */
+        els.articleKicker.hidden = true;
+        els.articleKicker.textContent = '';
+        setReadingTitle(article.title);
+        els.articleDeck.textContent = deckRepeatsOpening(deck, article.content) ? '' : deck;
+        els.articleDate.textContent = fmtDate(dateOf(article));
+        els.articleCategory.textContent = categories.join(' · ');
+        els.articleRead.textContent = words ? words + ' 字' : '';
+        setArticleMeta();
+
+        if (article.cover) {
+          els.articleCoverImg.src = article.cover;
+          els.articleCoverImg.alt = '文章封面：' + article.title;
+          els.articleCover.hidden = false;
+        } else {
+          clearArticleCover();
+        }
+
+        var rendered = renderMarkdown(article.content || '');
+        els.articleBody.innerHTML = rendered.html;
+
+        if (index > 0) {
+          var previous = articles[index - 1];
+          els.articlePrev.hidden = false;
+          els.articlePrev.href = articleHref(previous.slug);
+          els.articlePrev.textContent = '← ' + previous.title;
+          els.articlePrev.setAttribute('aria-label', '上一篇：' + previous.title);
+        } else {
+          els.articlePrev.hidden = true;
+          els.articlePrev.removeAttribute('aria-label');
+        }
+        if (index > -1 && index < articles.length - 1) {
+          var next = articles[index + 1];
+          els.articleNext.hidden = false;
+          els.articleNext.href = articleHref(next.slug);
+          els.articleNext.textContent = next.title + ' →';
+          els.articleNext.setAttribute('aria-label', '下一篇：' + next.title);
+        } else {
+          els.articleNext.hidden = true;
+          els.articleNext.removeAttribute('aria-label');
+        }
+      }
+
+      function renderArticleMissing(slug) {
+        els.articleKicker.hidden = false;
+        els.articleKicker.textContent = '404 / ARTICLE';
+        readingTitleHasColon = false;
+        els.articleTitle.classList.remove('has-colon');
+        els.articleTitle.textContent = '没有找到这篇文章';
+        els.articleDeck.textContent = '这个地址没有对应的已发布文章。它可能已经被重命名、尚未发布，或者链接不完整。';
+        els.articleDate.textContent = '';
+        els.articleCategory.textContent = '';
+        els.articleRead.textContent = '';
+        setArticleMeta();
+        clearArticleCover();
+        els.articlePrev.hidden = true;
+        els.articleNext.hidden = true;
+        els.articleBody.innerHTML = [
+          '<div class="reading-error">',
+          '<p>Windows 模式只展示正式站点中状态为已发布的文章，因此不会用占位内容填补这个地址。</p>',
+          '<p><a href="#archive">打开全部文章索引</a> · <a href="index.html#/" data-classic-return>返回经典模式</a></p>',
+          '</div>'
+        ].join('');
+        document.title = '文章未找到 · Cyanote';
+      }
+
+      function showArticle(slug, options) {
+        options = options || {};
+        var article = articlesBySlug.get(slug);
+        if (!article) {
+          renderArticleMissing(slug);
+        } else {
+          renderArticleContent(article);
+          document.title = article.title + ' · Cyanote';
+        }
+        els.sceneRoot.hidden = true;
+        els.articleView.hidden = false;
+        els.archiveView.hidden = true;
+        els.dataError.hidden = true;
+        document.body.setAttribute('data-view', 'reading');
+        fitReadingTitle();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitReadingTitle);
+        state.view = 'article';
+        state.routeKey = 'article:' + slug;
+        els.modeStage.textContent = 'READING';
+        window.scrollTo(0, 0);
+        window.requestAnimationFrame(function () {
+          window.scrollTo(0, 0);
+          if (options.focus !== false) focusQuietly(els.articleTitle);
+        });
+        finishCrossing();
+      }
+
+      function showArchive(options) {
+        options = options || {};
+        els.sceneRoot.hidden = true;
+        els.articleView.hidden = true;
+        els.archiveView.hidden = false;
+        els.dataError.hidden = true;
+        document.body.setAttribute('data-view', 'archive');
+        state.view = 'archive';
+        state.routeKey = 'archive';
+        document.title = '全部文章 · Cyanote';
+        els.modeStage.textContent = 'ARCHIVE';
+        window.scrollTo(0, 0);
+        window.requestAnimationFrame(function () {
+          window.scrollTo(0, 0);
+          if (options.focus !== false) focusQuietly(els.archiveTitle);
+        });
+        finishCrossing();
+      }
+
+      function showDataError(error) {
+        console.error('Windows mode: failed to load site data', error);
+        state.view = 'error';
+        state.routeKey = 'error';
+        document.body.setAttribute('data-view', 'error');
+        els.sceneRoot.hidden = true;
+        els.articleView.hidden = true;
+        els.archiveView.hidden = true;
+        els.dataError.hidden = false;
+        document.title = '无法读取文章 · Cyanote';
+        var reason = error && error.message ? error.message : '未知错误';
+        els.dataErrorMessage.textContent = '正式文章数据读取失败：' + reason + '。这里没有显示占位内容。';
+        finishCrossing();
+        window.requestAnimationFrame(function () {
+          focusQuietly(els.dataErrorTitle);
+        });
+      }
+
+      function renderRoute(route, options) {
+        options = options || {};
+        var previousView = state.view;
+        if (previousView === 'scene' && route.type !== 'scene' && !state.transitioning) {
+          state.sceneY = window.scrollY;
+        }
+        if (route.type === 'article') {
+          showArticle(route.slug, { focus: options.focus, initial: options.initial });
+          return;
+        }
+        if (route.type === 'archive') {
+          showArchive({ focus: options.focus, initial: options.initial });
+          return;
+        }
+        var anchor = null;
+        var scrollY;
+        if (previousView === 'scene') {
+          if (route.anchor) anchor = route.anchor;
+          else scrollY = 0;
+        } else if (route.anchor) {
+          anchor = route.anchor;
+        } else {
+          scrollY = state.sceneY;
+        }
+        showScene(route, {
+          anchor: anchor,
+          scrollY: scrollY,
+          initial: options.initial,
+          focus: previousView !== 'scene' || !!options.focus,
+          restoreFocus: true
+        });
+      }
+
+      function crossingCameraCurve(t) {
+        if (t < .22) return .05 * smooth01(t / .22);
+        if (t < .58) return .05 + .27 * smooth01((t - .22) / .36);
+        if (t < .82) {
+          var u = (t - .58) / .24;
+          return .32 + .34 * u * u;
+        }
+        var v = (t - .82) / .18;
+        return .66 + .34 * (1 - Math.pow(1 - v, 2));
+      }
+
+      function finishCrossing() {
+        state.transitioning = false;
+        window.clearTimeout(state.crossingSafety);
+        window.clearTimeout(state.crossingTimer);
+        if (state.crossingFrame) {
+          window.cancelAnimationFrame(state.crossingFrame);
+          state.crossingFrame = 0;
+        }
+        state.crossing = null;
+        clearStarPeek();
+        if (els.scene) {
+          els.scene.classList.remove('is-crossing');
+          els.scene.classList.remove('is-handoff');
+          els.scene.classList.remove('is-desk-preview');
+          els.scene.style.removeProperty('--rig-zoom');
+          els.scene.style.removeProperty('--cross-shift-x');
+          els.scene.style.removeProperty('--cross-shift-y');
+          els.scene.style.removeProperty('--cross-sky-x');
+          els.scene.style.removeProperty('--cross-sky-y');
+          els.scene.style.removeProperty('--cross-sky-scale');
+          els.scene.style.removeProperty('--camera-pitch');
+        }
+        state.handoff = false;
+        state.deskPreview = false;
+        if (state.view === 'scene') scheduleSceneUpdate();
+      }
+
+      function beginCrossing(link, route) {
+        if (!els.scene || !els.windowRig) {
+          window.location.hash = route.hash;
+          return;
+        }
+        var duration = 1400;
+        var starRect = link.getBoundingClientRect();
+        var rigRect = els.windowRig.getBoundingClientRect();
+        var starDx = starRect.left + starRect.width / 2 - (rigRect.left + rigRect.width / 2);
+        var starDy = starRect.top + starRect.height / 2 - (rigRect.top + rigRect.height / 2);
+        state.transitioning = true;
+        state.sceneY = window.scrollY;
+        state.returnFocus = link;
+        state.crossing = { start: 0, route: route, starDx: starDx, starDy: starDy };
+        clearStarPeek();
+        els.scene.classList.add('is-crossing');
+        els.scene.style.setProperty('--rig-zoom', '1');
+        els.scene.style.setProperty('--cross-shift-x', '0px');
+        els.scene.style.setProperty('--cross-shift-y', '0px');
+        els.scene.style.setProperty('--cross-sky-x', '0px');
+        els.scene.style.setProperty('--cross-sky-y', '0px');
+        els.scene.style.setProperty('--cross-sky-scale', '1');
+
+        function pushIn(now) {
+          if (!state.crossing) return;
+          if (!state.crossing.start) state.crossing.start = now;
+          var t = clamp((now - state.crossing.start) / duration, 0, 1);
+          var eased = crossingCameraCurve(t);
+          var zoom = 1 + 13 * eased;
+          var centerPull = .14 * (zoom - 1);
+          var skyEase = Math.sin(t * Math.PI / 2);
+          els.scene.style.setProperty('--rig-zoom', zoom.toFixed(4));
+          els.scene.style.setProperty('--cross-shift-x', (-state.crossing.starDx * centerPull).toFixed(1) + 'px');
+          els.scene.style.setProperty('--cross-shift-y', (-state.crossing.starDy * centerPull).toFixed(1) + 'px');
+          els.scene.style.setProperty('--cross-sky-x', (-state.crossing.starDx * .045 * skyEase).toFixed(1) + 'px');
+          els.scene.style.setProperty('--cross-sky-y', (-state.crossing.starDy * .04 * skyEase).toFixed(1) + 'px');
+          els.scene.style.setProperty('--cross-sky-scale', (1 + .022 * skyEase).toFixed(4));
+          if (t < 1) state.crossingFrame = window.requestAnimationFrame(pushIn);
+        }
+
+        state.crossingFrame = window.requestAnimationFrame(pushIn);
+        window.clearTimeout(state.crossingSafety);
+        state.crossingSafety = window.setTimeout(finishCrossing, 2500);
+        state.crossingTimer = window.setTimeout(function () {
+          var targetHash = '#' + route.hash;
+          if (window.location.hash === targetHash) {
+            renderRoute(route, { focus: true });
+          } else {
+            window.location.hash = route.hash;
+          }
+        }, duration + 120);
+      }
+
+      function routeFromLink(link) {
+        var href = link.getAttribute('href') || '';
+        if (href.charAt(0) !== '#') return null;
+        var raw = href.slice(1);
+        if (raw.indexOf('read/') === 0) {
+          var slug = decodeSlug(raw.slice(5));
+          if (slug) return { type: 'article', slug: slug, key: 'article:' + slug, hash: raw };
+        }
+        if (raw === 'archive') return { type: 'archive', key: 'archive', hash: raw };
+        return null;
+      }
+
+      function handleLocation() {
+        state.locationRequest = 0;
+        var route = parseRoute();
+        finishCrossing();
+        if (route.key === state.routeKey) return;
+        if (route.type === 'scene' && state.view === 'scene' && state.initialised) {
+          state.routeKey = route.key;
+          return;
+        }
+        renderRoute(route, { focus: true, fromLocation: true });
+      }
+
+      function scheduleLocation() {
+        if (state.locationRequest) return;
+        state.locationRequest = window.requestAnimationFrame(handleLocation);
+      }
+
+      function controlAtPoint(x, y) {
+        if (typeof x !== 'number' || typeof y !== 'number') return null;
+        var stack = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [];
+        for (var i = 0; i < stack.length; i++) {
+          var el = stack[i];
+          if (!el.closest) continue;
+          var clock = el.closest('#window-clock');
+          if (clock) return clock;
+          var star = el.closest('.star-link');
+          if (star && star.closest('.article-field')) return star;
+        }
+        return null;
+      }
+
+      function starAtPoint(x, y) {
+        var control = controlAtPoint(x, y);
+        return control && control.classList.contains('star-link') ? control : null;
+      }
+
+      function setClockTheme() {
+        var current = root.getAttribute('data-theme') === 'nightfall' ? 'nightfall' : 'daybreak';
+        setTheme(current === 'nightfall' ? 'daybreak' : 'nightfall', { animate: true, persist: true, announce: true });
+      }
+
+      document.addEventListener('click', function (event) {
+        /* Chromium can report the 3D camera plane as the hit target for the
+           transformed window contents. The camera no longer answers pointer
+           events, so the visible clock and star usually receive clicks
+           directly; the point stack below stays as the safety net for
+           engines where the transformed field still misreports. */
+        var directClock = event.target.closest ? event.target.closest('#window-clock') : null;
+        if (!directClock && !event.target.closest('a[href]')) {
+          var control = controlAtPoint(event.clientX, event.clientY);
+          if (control && control.id === 'window-clock') {
+            setClockTheme();
+            return;
+          }
+        }
+        var link = event.target.closest ? event.target.closest('a[href]') : null;
+        /* Chromium can report the 3D camera plane as the hit target for the
+           transformed window field. Resolve the visible star from the full
+           point stack so the link remains operable without changing its art. */
+        if (!link || !link.closest('.article-field')) {
+          link = starAtPoint(event.clientX, event.clientY);
+        }
+        if (!link) {
+          clearStarPeek();
+          return;
+        }
+        if (!link.closest || !link.closest('.article-field')) return;
+        var route = routeFromLink(link);
+        if (!route) return;
+        if (state.view !== 'scene' || prefersReduced || root.classList.contains('is-static') || state.transitioning) return;
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (link.hasAttribute('download') || link.hasAttribute('data-instant')) return;
+        if (link.target && link.target !== '_self') return;
+        var starLink = link.closest('.star-link');
+        if (starLink && isCoarseActivation(event)) {
+          if (!starLink.classList.contains('is-peeking')) {
+            event.preventDefault();
+            clearStarPeek();
+            starLink.classList.add('is-peeking');
+            focusQuietly(starLink);
+            return;
+          }
+          starLink.classList.remove('is-peeking');
+        } else {
+          clearStarPeek();
+        }
+        event.preventDefault();
+        beginCrossing(starLink || link, route);
+      });
+
+      document.addEventListener('click', function (event) {
+        var link = event.target.closest ? event.target.closest('a[data-classic-return]') : null;
+        if (!link) return;
+        try { localStorage.setItem('cyanote-view-mode', 'classic'); } catch (e) {}
+        /* No preventDefault: the classic page is allowed to load normally. */
+      });
+
+      document.addEventListener('pointerdown', function (event) {
+        if (!event.target.closest || !event.target.closest('.star-link')) {
+          if (!starAtPoint(event.clientX, event.clientY)) clearStarPeek();
+        }
+      }, { passive: true });
+
+      var hoveredStar = null;
+      document.addEventListener('pointermove', function (event) {
+        if (event.pointerType !== 'mouse') return;
+        var star = starAtPoint(event.clientX, event.clientY);
+        if (star === hoveredStar) return;
+        hoveredStar = star;
+        clearStarPeek();
+        if (star) star.classList.add('is-peeking');
+      }, { passive: true });
+      document.addEventListener('pointerleave', function () {
+        hoveredStar = null;
+        clearStarPeek();
+      }, { passive: true });
+
+      document.addEventListener('focusin', function (event) {
+        var focusedStar = event.target.closest ? event.target.closest('.star-link') : null;
+        Array.prototype.forEach.call(document.querySelectorAll('.star-link.is-peeking'), function (link) {
+          if (link !== focusedStar) link.classList.remove('is-peeking');
+        });
+      });
+
+      document.querySelectorAll('[data-theme-choice]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          setTheme(button.getAttribute('data-theme-choice'), { animate: true, persist: true, announce: true });
+        });
+      });
+
+      if (els.windowClock) {
+        els.windowClock.addEventListener('click', setClockTheme);
+      }
+
+      if (els.themeToggle) {
+        els.themeToggle.addEventListener('click', setClockTheme);
+      }
+
+      var toTop = document.getElementById('to-top');
+      if (toTop) {
+        toTop.addEventListener('click', function (event) {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+        });
+      }
+
+      if (els.dataRetry) {
+        els.dataRetry.addEventListener('click', function () {
+          window.location.reload();
+        });
+      }
+
+      /* The mode pane opens only once the room is laid out. If the data fetch
+         fails the error view is the page, and it still needs its pane. */
+      function openModePane() {
+        if (window.__cyanoteModeReveal) window.__cyanoteModeReveal();
+      }
+
+      window.addEventListener('scroll', scheduleSceneUpdate, { passive: true });
+      window.addEventListener('resize', function () {
+        syncWindowGeometry();
+        scheduleSceneUpdate();
+        if (state.view === 'article') fitReadingTitle();
+      });
+      window.addEventListener('hashchange', scheduleLocation);
+      window.addEventListener('popstate', scheduleLocation);
+
+      function onMotionChange(event) {
+        prefersReduced = !!event.matches;
+        root.classList.toggle('is-static', prefersReduced);
+        if (prefersReduced) {
+          els.modeStage.textContent = '静态 / STILL';
+          setFieldsInert(false);
+          state.handoff = false;
+          state.deskPreview = false;
+          els.scene.classList.remove('is-handoff', 'is-desk-preview');
+          window.cancelAnimationFrame(state.frameRequest);
+          state.frameRequest = 0;
+        } else {
+          state.keyframe = -1;
+          state.flags = '';
+          syncWindowGeometry();
+          scheduleSceneUpdate();
+        }
+      }
+      if (motionQuery) {
+        if (motionQuery.addEventListener) motionQuery.addEventListener('change', onMotionChange);
+        else if (motionQuery.addListener) motionQuery.addListener(onMotionChange);
+      }
+
+      async function loadSiteData() {
+        var result = await Promise.all([
+          get('/api/articles?page=1&pageSize=100'),
+          get('/api/meta'),
+          get('/api/archive'),
+          get('/api/settings').catch(function (error) {
+            console.warn('Windows mode: settings unavailable, using site defaults', error);
+            return {};
+          })
+        ]);
+        var feed = result[0];
+        var meta = result[1];
+        var archive = result[2];
+        var settings = result[3];
+        var items = feed && Array.isArray(feed.items) ? feed.items : null;
+        if (!items) throw new Error('文章列表返回了无法识别的数据');
+        if (!meta || !Array.isArray(meta.categories)) throw new Error('分类统计返回了无法识别的数据');
+        if (!Array.isArray(archive)) throw new Error('归档返回了无法识别的数据');
+
+        articles = items.filter(function (article) {
+          return article && article.slug && article.status === 'published';
+        });
+        ORDER = articles.map(function (article) { return article.slug; });
+        articlesBySlug = new Map(articles.map(function (article) { return [article.slug, article]; }));
+        metaData = meta;
+        archiveData = archive;
+        siteSettings = settings && typeof settings === 'object' ? settings : {};
+      }
+
+      /* Night sky: one seeded field, distributed like a real galactic band
+         instead of the repeating tile it replaces. Fixed seed, so the sky does
+         not reshuffle between loads. */
+      function skyRand(seed) {
+        var a = seed >>> 0;
+        return function () {
+          a = (a + 0x6d2b79f5) >>> 0;
+          var t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function buildSkyField() {
+        var layer = document.querySelector('[data-sky-field]');
+        if (!layer) return;
+        var rand = skyRand(20261121);
+        var bandY = function (x) { return 452 - .235 * x + 62 * Math.sin(x / 520); };
+        var coreX = 1040;
+
+        function densityAt(x, y) {
+          var d = (y - bandY(x)) / 118;
+          var p = .085 + .78 * Math.exp(-d * d * 1.9);
+          var cx = (x - coreX) / 470;
+          var cy = (y - bandY(coreX)) / 104;
+          p += .3 * Math.exp(-(cx * cx + cy * cy));
+          var rift = (y - bandY(x) - 40) / 20;
+          p *= 1 - .84 * Math.exp(-rift * rift) * clamp(Math.abs(x - 720) / 280, 0, 1);
+          return clamp(p, 0, 1);
+        }
+
+        var buckets = new Map();
+        function put(fill, alpha, shapes) {
+          var key = fill + '|' + alpha;
+          if (!buckets.has(key)) buckets.set(key, []);
+          buckets.get(key).push(shapes);
+        }
+        function rect(x, y, w, h) {
+          return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/>';
+        }
+
+        var alphas = ['.34', '.46', '.6', '.76', '.94'];
+        function emit(x, y, mag, blue) {
+          var tier = mag > .965 ? 4 : mag > .86 ? 3 : mag > .6 ? 2 : mag > .3 ? 1 : 0;
+          var warm = !blue && rand() < .15;
+          var fill = blue ? '#c9d8e6' : warm ? (rand() < .5 ? '#f2ead9' : '#e6d3bd') : (rand() < .4 ? '#dbe6ee' : '#eef4f6');
+          var size = mag > .965 ? 4 : mag > .86 ? 3 : mag > .6 ? 2 : 1;
+          if (size === 4) {
+            put(fill, alphas[tier], rect(x, y, 4, 4));
+            put(fill, '.42', rect(x + 1, y - 6, 2, 16) + rect(x - 6, y + 1, 16, 2));
+            return;
+          }
+          put(fill, alphas[tier], rect(x, y, size, size));
+        }
+
+        for (var i = 0; i < 1500; i++) {
+          var x = Math.floor(rand() * 1440);
+          var y = Math.floor(rand() * 690);
+          if (rand() > densityAt(x, y)) continue;
+          emit(x, y, Math.pow(rand(), 2.4), false);
+        }
+
+        [[338, 300, 11, 30], [1196, 214, 8, 22]].forEach(function (clump) {
+          for (var n = 0; n < clump[2]; n++) {
+            var angle = rand() * Math.PI * 2;
+            var radius = Math.pow(rand(), .6) * clump[3];
+            emit(Math.round(clump[0] + Math.cos(angle) * radius),
+                 Math.round(clump[1] + Math.sin(angle) * radius * .7),
+                 .34 + rand() * .5, true);
+          }
+        });
+
+        var markup = '';
+        buckets.forEach(function (shapes, key) {
+          var parts = key.split('|');
+          markup += '<g fill="' + parts[0] + '" opacity="' + parts[1] + '">' + shapes.join('') + '</g>';
+        });
+        layer.innerHTML = markup;
+      }
+
+      function renderWindowNotes() {
+        var starMarkup = '<span class="star-mark" aria-hidden="true"><svg class="star-bird" viewBox="0 0 28 24" shape-rendering="crispEdges"><path fill="currentColor" d="M2 13h4V10h4V8h3v2h6V8h3v2h4v3h2v2h-5v2h-4v-2h-4v2H9v-2H5v-2H2Z"/><path fill="currentColor" opacity=".55" d="M20 5h2V3h2v2h2v2h-3v1h-3V6h-1Z"/></svg><svg class="star-spark" viewBox="0 0 28 24" shape-rendering="crispEdges"><path fill="currentColor" d="M12 3h4v6h6v4h-6v6h-4v-6H6V9h6Z"/><path fill="currentColor" opacity=".4" d="M22 2h3v3h-3zM2 18h3v3H2z"/></svg></span>';
+        els.windowNotes.forEach(function (note, index) {
+          note.replaceChildren();
+          note.hidden = true;
+          if (index >= Math.min(articles.length, WINDOW_ARTICLE_LIMIT)) return;
+          var article = articles[index];
+          var title = article.title;
+          var excerpt = excerptOf(article, 58) || categoryOf(article);
+          var label = title + (excerpt ? '。' + excerpt : '');
+          /* the accessible description keeps the excerpt either way */
+          var tipOpen = STAR_TAG_TITLE_ONLY ? '<span class="star-tip is-title-only">' : '<span class="star-tip">';
+          var tipExcerpt = !STAR_TAG_TITLE_ONLY && excerpt ? '<span class="star-excerpt">' + escapeHtml(excerpt) + '</span>' : '';
+          note.innerHTML = '<a class="star-link" href="' + escapeHtml(articleHref(article.slug)) + '" data-article="' + escapeHtml(article.slug) + '" aria-label="' + escapeHtml(label) + '">' + starMarkup + tipOpen + '<span class="star-title">' + escapeHtml(title) + '</span>' + tipExcerpt + '</span></a>';
+          note.hidden = false;
+        });
+        var notes = document.querySelector('[data-window-notes]');
+        if (notes) notes.removeAttribute('aria-busy');
+        if (els.fieldLoading) els.fieldLoading.remove();
+      }
+
+      /* A category can only help someone choose when the list spans more than
+         one; with a single category every row would repeat the same word. */
+      function deskCategoryHelps() {
+        var seen = {};
+        articles.forEach(function (article) {
+          var category = categoryOf(article);
+          if (category) seen[category] = true;
+        });
+        return Object.keys(seen).length > 1;
+      }
+
+      function renderDesk() {
+        var count = articles.length;
+        var categories = Array.isArray(metaData.categories) ? metaData.categories : [];
+        var showCategory = deskCategoryHelps();
+
+        if (els.deskIndex) {
+          els.deskIndex.innerHTML = count
+            ? articles.map(function (article, index) {
+                var category = categoryOf(article);
+                var meta = fmtDate(dateOf(article));
+                if (category && showCategory) meta += ' · ' + category;
+                if (article.pinned) meta = '置顶 · ' + meta;
+                return '<li><a href="' + escapeHtml(articleHref(article.slug)) + '"><span class="desk-item-no">' + pad2(index + 1) + '</span><span><span class="desk-item-title">' + escapeHtml(article.title) + '</span><span class="desk-item-meta">' + escapeHtml(meta) + '</span></span><span class="desk-item-arrow" aria-hidden="true">↗</span></a></li>';
+              }).join('')
+            : '<li class="loading-row">暂无已发布文章。</li>';
+        }
+        if (els.categoryList) els.categoryList.innerHTML = categoryListHTML(categories);
+        if (els.footerNote) {
+          /* The count line is the system talking about itself; it stays only to
+             say when there is nothing to read. */
+          els.footerNote.hidden = !!count;
+          els.footerNote.textContent = count ? '' : 'Cyanote Lite · 当前没有已发布文章。';
+        }
+      }
+
+      function renderArchive() {
+        var count = articles.length;
+        var categories = Array.isArray(metaData.categories) ? metaData.categories : [];
+        var about = aboutText(150);
+        var years = new Map();
+
+        archiveData.forEach(function (entry) {
+          var date = entry && (entry.published_at || entry.publishedAt || entry.updated_at || entry.updatedAt);
+          if (!date) return;
+          var year = String(date).slice(0, 4);
+          if (!/^\d{4}$/.test(year)) return;
+          years.set(year, (years.get(year) || 0) + 1);
+        });
+
+        if (els.archiveIntro) {
+          /* The ordering note is the system explaining itself; the line stays
+             only to say when there is nothing to list. */
+          els.archiveIntro.hidden = !!count;
+          els.archiveIntro.textContent = count ? '' : '站点当前没有已发布文章。';
+        }
+        if (els.archiveList) els.archiveList.innerHTML = archiveListHTML();
+        if (els.archiveCategories) els.archiveCategories.innerHTML = categoryListHTML(categories);
+        if (els.archiveYears) {
+          var sortedYears = Array.from(years.entries()).sort(function (a, b) { return b[0].localeCompare(a[0]); });
+          els.archiveYears.innerHTML = sortedYears.length
+            ? sortedYears.map(function (entry) { return '<li>' + entry[0] + ' 年 <span>' + pad2(entry[1]) + '</span></li>'; }).join('')
+            : '<li>暂无归档 <span>00</span></li>';
+        }
+        if (els.archiveAbout) els.archiveAbout.textContent = about;
+      }
+
+      async function init() {
+        buildSkyField();
+        await loadSiteData();
+        renderWindowNotes();
+        renderDesk();
+        renderArchive();
+
+        var initialTheme = root.getAttribute('data-theme') || 'daybreak';
+        syncThemeUI(initialTheme);
+        updateThemeMeta(initialTheme);
+        root.classList.toggle('is-static', prefersReduced);
+        syncWindowGeometry();
+
+        /* Required order: data and all visible DOM are ready before the preview
+           is cloned, the six-slot limit is reconciled, and the route is read. */
+        buildDeskPreview();
+        syncWindowArticleLimit();
+        var initialRoute = parseRoute();
+        state.routeKey = '__initial__';
+        if (initialRoute.type === 'scene') {
+          state.routeKey = '__initial__';
+          renderRoute(initialRoute, { initial: true, focus: false });
+        } else if (initialRoute.type === 'article') {
+          state.routeKey = '__initial__';
+          showArticle(initialRoute.slug, { focus: false, initial: true });
+        } else {
+          state.routeKey = '__initial__';
+          showArchive({ focus: false, initial: true });
+        }
+        state.initialised = true;
+      }
+
+      init().then(openModePane, function (err) {
+        showDataError(err);
+        openModePane();
+      });
+    })();
+  </script>
+</body>
+</html>

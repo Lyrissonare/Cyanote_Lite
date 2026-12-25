@@ -1,7 +1,6 @@
 /* shared view helpers: meta cache, post cards, sidebar widgets (Butterfly-style) */
 import { get } from './api.js';
 import { escapeHtml, fmtDate, snippet, wordCount } from './util.js';
-import { isFutureOn, setFutureOn, applyTheme } from './theme.js';
 import { renderMarkdown } from './markdown.js';
 import { icon } from './icons.js';
 
@@ -145,22 +144,20 @@ function friendLinksWidgetHTML(settings) {
     </div>`;
 }
 
-/** Butterfly-style sidebar: 公告 + 未来视效 switch + 站点统计 + 分类 + 标签云 + 归档 + 友情链接 */
+/** Butterfly-style sidebar: 公告 + Windows 页入口 + 站点统计 + 分类 + 标签云 + 归档 + 友情链接 */
 export function sidebarHTML(meta, settings = {}) {
   return `
   <aside class="sidebar">
     ${announcementWidgetHTML(settings)}
-    <div class="widget future-widget">
-      <h4>未来视效</h4>
-      <button class="future-switch ${isFutureOn() ? 'active' : ''}" id="future-switch" title="切换未来主义先锋风格">
-        <span class="switch-label">${isFutureOn() ? '已开启' : '点击开启'}</span>
-        <span class="switch" aria-hidden="true"></span>
-      </button>
-      <p class="widget-note">霓虹、玻璃与流动网格的先锋视效。</p>
-      <div class="conflict-note" hidden>
-        ${icon('alert', 14)}亮色模式与未来视效冲突。
-        <button type="button" id="conflict-to-dark">切换暗色</button>
-      </div>
+    <div class="widget windows-widget">
+      <h4>Windows 模式</h4>
+      <a class="windows-link" href="window.html">
+        <span class="windows-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M12 9v11"/></svg></span>
+        <span class="windows-link-text">
+          <span class="windows-link-title">启用「Windows」</span>
+          <span class="windows-link-desc">推开窗，在星星与飞鸟之间阅读。</span>
+        </span>
+      </a>
     </div>${statWidgetHTML(meta)}
     <div class="widget">
       <h4>分类</h4>
@@ -207,19 +204,10 @@ function statWidgetHTML(meta) {
     </div>`;
 }
 
-/** wire up sidebar interactivity (future switch, conflict note) */
-export function bindSidebar(root) {
-  root.querySelectorAll('.future-switch').forEach((sw) => {
-    sw.addEventListener('click', () => setFutureOn(!isFutureOn()));
-  });
-  root.querySelector('#conflict-to-dark')?.addEventListener('click', () => applyTheme('dark'));
-}
-
 export async function renderSidebarInto(container) {
   try {
     const [meta, settings] = await Promise.all([getMeta(), get('/api/settings').catch(() => ({}))]);
     container.innerHTML = sidebarHTML(meta, settings);
-    bindSidebar(container);
   } catch {
     container.innerHTML = '';
   }

@@ -246,8 +246,6 @@ html:not([data-theme='dark']) .icon-moon { display: block; }
   background: var(--accent-2);
   opacity: 0.55;
 }
-#future-toggle.on { color: #fff; border-color: transparent; background: linear-gradient(135deg, #6d28d9, var(--accent-2)); box-shadow: 0 0 16px color-mix(in srgb, var(--accent-2) 60%, transparent); }
-
 /* ---------- Layout ---------- */
 .site-main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 32px; align-items: start; }
@@ -311,41 +309,6 @@ html:not([data-theme='dark']) .icon-moon { display: block; }
 .btn-ghost { color: var(--text-2); border-color: var(--border); background: var(--bg-elev); }
 .btn-ghost:hover { color: var(--accent-2); border-color: var(--accent-2); }
 .btn-sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
-
-/* future style switch (home) */
-.future-switch {
-  display: inline-flex; align-items: center; gap: 10px;
-  margin-left: 8px;
-  padding: 8px 14px 8px 10px;
-  border: 1px dashed color-mix(in srgb, var(--accent-2) 45%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
-  cursor: pointer;
-  user-select: none;
-  transition: all 0.2s;
-}
-.future-switch:hover { border-color: var(--accent-2); box-shadow: 0 0 14px color-mix(in srgb, var(--accent-2) 25%, transparent); }
-.future-switch .switch-label { font-size: 13px; font-weight: 700; color: var(--accent-2); }
-.switch {
-  position: relative;
-  width: 42px; height: 24px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text-3) 30%, transparent);
-  transition: background 0.2s;
-  flex: none;
-}
-.switch::after {
-  content: '';
-  position: absolute;
-  top: 3px; left: 3px;
-  width: 18px; height: 18px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.25);
-  transition: transform 0.2s;
-}
-.future-mode .future-switch .switch, .future-switch.active .switch { background: linear-gradient(90deg, #7c3aed, var(--accent-2)); }
-.future-switch.active .switch::after, .future-mode .future-switch .switch::after { transform: translateX(18px); }
 
 /* ---------- Section titles & cards ---------- */
 .section-title {
@@ -419,32 +382,38 @@ html[data-theme='dark'] .chip:hover { border-color: var(--tag-hover-bg); }
 .widget h4 { margin: 0 0 12px; font-size: 14.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
 .widget h4::before { content: ''; width: 4px; height: 14px; border-radius: 2px; background: linear-gradient(180deg, var(--accent), var(--accent-3)); }
 
-/* Butterfly-style future-effect + stats widgets */
-.future-widget .future-switch { margin: 2px 0 0; }
-.future-widget .switch-label { min-width: 64px; }
+/* Butterfly-style Windows-page + stats widgets */
 .widget-note { margin: 10px 0 0; font-size: 12px; color: var(--text-3); line-height: 1.6; }
-.conflict-note {
-  margin-top: 10px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: #b45309;
-  background: color-mix(in srgb, #f59e0b 14%, transparent);
-  border: 1px solid color-mix(in srgb, #f59e0b 40%, transparent);
+.windows-link {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent-2) 26%, var(--border));
+  border-radius: 10px;
+  background:
+    radial-gradient(120% 110% at 100% 0%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 60%),
+    color-mix(in srgb, var(--accent-soft) 42%, transparent);
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
 }
-html[data-theme='dark'] .conflict-note { color: #fbbf24; }
-.conflict-note button {
-  all: unset;
-  cursor: pointer;
-  font-weight: 700;
-  color: #fff;
-  background: var(--accent-2);
-  border-radius: 6px;
-  padding: 1px 8px;
-  margin-left: 4px;
+.windows-link:hover {
+  border-color: color-mix(in srgb, var(--accent-2) 65%, var(--border));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--accent-2) 16%, transparent);
+  transform: translateY(-1px);
 }
-.conflict-note button:hover { background: var(--accent-strong); }
+.windows-link-icon {
+  flex: none;
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-2) 22%, transparent);
+}
+.windows-link-icon svg { display: block; }
+.windows-link-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.windows-link-title { font-size: 13.5px; font-weight: 700; line-height: 1.5; color: var(--accent-2); }
+.windows-link-desc { font-size: 12px; line-height: 1.6; color: var(--text-3); }
 .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
 .stat-cell { padding: 8px 2px; border-radius: 8px; background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
 .stat-cell b { display: block; font-size: 17px; font-weight: 800; color: var(--accent-2); font-variant-numeric: tabular-nums; }
@@ -689,8 +658,6 @@ html[data-theme='dark'] .conflict-note { color: #fbbf24; }
 .explore-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: color-mix(in srgb, var(--accent-2) 45%, var(--border)); color: var(--text); }
 .explore-card b { font-size: 16px; }
 .explore-card small { color: var(--text-3); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-body.future-mode .explore-card { background: linear-gradient(165deg, rgba(23,33,64,0.72), rgba(10,16,36,0.82)); backdrop-filter: blur(12px); border-color: rgba(96,165,250,0.22); }
-body.future-mode .explore-card:hover { border-color: rgba(34,211,238,0.55); box-shadow: 0 0 0 1px rgba(124,58,237,0.3), 0 22px 60px rgba(59,130,246,0.35); }
 
 /* ---------- List toolbar (posts page) ---------- */
 .list-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
@@ -825,7 +792,7 @@ kbd {
 
 /* ---------- Icons (hand-drawn SVG, see js/icons.js) ---------- */
 /* Deliberately no `color` here: the 10 mono marks and the CTA star ride on
-   currentColor so hover / future-mode recolour them via their container.
+   currentColor so their container's hover state recolours them.
    Deliberately no `.ico path { fill:none }` — that would blank the wave. */
 .ico {
   display: block; flex: none;
@@ -844,9 +811,6 @@ kbd {
 .explore-card .ico { margin-bottom: 2px; color: var(--ico); }
 .widget h4 .ico { color: currentColor; opacity: .85; }
 .cat-group-head .ico { align-self: center; color: var(--ico); }
-/* inline inside a paragraph: must not turn .conflict-note into a flex box,
-   or the text becomes one anonymous flex item and wraps differently */
-.conflict-note .ico { display: inline-block; vertical-align: -3px; margin-right: 4px; color: currentColor; }
 .dissolve-cta .ico { color: currentColor; margin-top: -1px; }
 
 /* ---------- States ---------- */

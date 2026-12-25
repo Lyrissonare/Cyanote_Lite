@@ -1,5 +1,5 @@
 /* Cyanote SPA bootstrap: theme + router (public site only) */
-import { initTheme, initFuture } from './theme.js';
+import { initTheme } from './theme.js';
 import { initCursorGlow } from './cursor-glow.js';
 import { escapeHtml } from './util.js';
 import { icon } from './icons.js';
@@ -12,7 +12,6 @@ import { renderArchive } from './pages/archive.js';
 import { renderAbout } from './pages/about.js';
 
 initTheme();
-initFuture();
 initCursorGlow();
 /* The splash was started by the inline loader in index.html, before this
    module graph was even fetched. Here we only hand it the app's readiness
@@ -62,7 +61,13 @@ window.addEventListener('hashchange', route);
    splash's own boot cap still opens it if the app never gets this far */
 window.__cyanoteAppStarted = true;
 window.__cyanoteSplashAppStart?.();
-route().then(
-  () => splashReady.then((reveal) => reveal()),
-  () => splashReady.then((reveal) => reveal())
-);
+route()
+  .then(
+    () => splashReady.then((reveal) => reveal()),
+    () => splashReady.then((reveal) => reveal())
+  )
+  .then(() => {
+    /* the mode pane stays shut until the route has something to show, so the
+       window never opens onto the loading placeholder */
+    if (window.__cyanoteModeReveal) window.__cyanoteModeReveal();
+  });

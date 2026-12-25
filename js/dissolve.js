@@ -342,7 +342,6 @@ export function mountDissolve(wrap) {
   const onPalette = () => {
     if (!wrap.isConnected) {
       window.removeEventListener('theme-change', onPalette);
-      window.removeEventListener('future-change', onPalette);
       return;
     }
     mat = materials();
@@ -364,7 +363,6 @@ export function mountDissolve(wrap) {
   });
 
   window.addEventListener('theme-change', onPalette);
-  window.addEventListener('future-change', onPalette);
 
   if (typeof ResizeObserver === 'function') {
     let t = 0;
