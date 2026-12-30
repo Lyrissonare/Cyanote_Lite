@@ -262,11 +262,20 @@ html:not([data-theme='dark']) .icon-moon { display: block; }
 }
 .page-desc { margin: 0; color: var(--text-2); font-size: 14.5px; }
 
-/* ---------- Hero (home) ---------- */
+/* ---------- Hero (home): a two-line glass nameplate ----------
+   Keeps the light acrylic card, thin border and top-right cold glow, but the
+   glass now only carries the wordmark and its pronunciation. On desktop its
+   height sits near the announcement's lower edge (~150–170px); the right half
+   is left empty on purpose. */
 .hero {
   position: relative;
-  padding: 46px 44px 38px;
+  min-height: 156px;
+  padding: 28px 40px;
   margin: 4px 0 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
   border-radius: 20px;
   border: 1px solid var(--border);
   background: linear-gradient(160deg, var(--bg-elev), color-mix(in srgb, var(--bg-elev) 60%, var(--accent-soft)));
@@ -281,18 +290,30 @@ html:not([data-theme='dark']) .icon-moon { display: block; }
   border-radius: 50%;
   background: radial-gradient(circle, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 70%);
   pointer-events: none;
+  z-index: 0;
 }
-.hero h1 {
-  margin: 18px 0 10px;
-  font-size: clamp(30px, 4.5vw, 46px);
-  line-height: 1.2;
-  font-weight: 850;
-  letter-spacing: -0.8px;
+.hero > * { position: relative; z-index: 1; }
+.hero-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 34px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--text);
 }
-.hero h1 .blue { color: var(--accent-2); }
-.hero-sub { margin: 0 0 24px; max-width: 560px; color: var(--text-2); font-size: 15.5px; }
+.hero-name .blue { color: var(--accent-2); }
+.hero-ipa {
+  margin: 5px 0 0;
+  /* keep the IPA marks (ˈ ə ɪ ʊ) on fonts that actually carry them */
+  font-family: 'Segoe UI', 'Lucida Sans Unicode', 'Noto Sans', 'DejaVu Sans', 'Charis SIL', 'Doulos SIL', 'Arial Unicode MS', var(--font-sans);
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 400;
+  letter-spacing: 0.2px;
+  color: color-mix(in srgb, var(--text-2) 78%, var(--accent-2));
+}
 
-.hero-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .btn {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 10px 20px;
@@ -380,7 +401,26 @@ html[data-theme='dark'] .chip:hover { border-color: var(--tag-hover-bg); }
   padding: 18px 20px;
 }
 .widget h4 { margin: 0 0 12px; font-size: 14.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-.widget h4::before { content: ''; width: 4px; height: 14px; border-radius: 2px; background: linear-gradient(180deg, var(--accent), var(--accent-3)); }
+.widget h4::before { content: ''; flex: none; width: 4px; height: 14px; border-radius: 2px; background: linear-gradient(180deg, var(--accent), var(--accent-3)); }
+/* 分类 / 标签云 / 归档 headings link to their full index; the former 探索
+   icons sit at the far right of the same heading and share the link target. */
+.widget h4 .widget-head-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: inherit;
+  transition: color 0.16s;
+}
+.widget h4 .widget-head-link .ico { color: var(--ico); opacity: 0.78; transition: color 0.16s, opacity 0.16s, transform 0.16s; }
+.widget h4 .widget-head-link:hover { color: var(--accent-2); }
+.widget h4 .widget-head-link:hover .ico { color: var(--accent-2); opacity: 1; transform: translateX(2px); }
+.widget h4 .widget-head-link:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .widget h4 .widget-head-link, .widget h4 .widget-head-link .ico { transition: none; }
+}
 
 /* Butterfly-style Windows-page + stats widgets */
 .widget-note { margin: 10px 0 0; font-size: 12px; color: var(--text-3); line-height: 1.6; }
@@ -641,24 +681,6 @@ html[data-theme='dark'] .chip:hover { border-color: var(--tag-hover-bg); }
 .tags-hero a { padding: 7px 18px; font-size: 15px; color: var(--tag-text); }
 .tags-hero a:hover { color: var(--tag-text-strong); }
 
-/* ---------- Explore cards (home) ---------- */
-.explore-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-.explore-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 20px 22px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-elev);
-  box-shadow: var(--shadow);
-  color: var(--text);
-  transition: all 0.2s;
-}
-.explore-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: color-mix(in srgb, var(--accent-2) 45%, var(--border)); color: var(--text); }
-.explore-card b { font-size: 16px; }
-.explore-card small { color: var(--text-3); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 /* ---------- List toolbar (posts page) ---------- */
 .list-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
 .list-search {
@@ -704,13 +726,17 @@ kbd {
    those grains upward. The CTA floats in the resulting mist. */
 .dissolve-wrap {
   position: relative;
-  height: 224px;
+  /* the card stays in flow so the strip grows with wrapped titles/metadata
+     (narrow screens); the 50px well below it is the shards' falling room.
+     On the desktop layout 174px card + 50px = the original 224px stage. */
+  height: auto;
+  padding-bottom: 50px;
   margin-bottom: 18px;
   border-radius: var(--radius);
   overflow: hidden;
   isolation: isolate;
 }
-.dissolve-card { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.dissolve-card { position: relative; z-index: 0; pointer-events: none; }
 .dissolve-card .post-card {
   height: auto;
   margin: 0;
@@ -808,7 +834,6 @@ kbd {
   opacity: var(--lo, 1);
 }
 .empty .ei { display: block; margin: 0 auto 10px; color: var(--ico); }
-.explore-card .ico { margin-bottom: 2px; color: var(--ico); }
 .widget h4 .ico { color: currentColor; opacity: .85; }
 .cat-group-head .ico { align-self: center; color: var(--ico); }
 .dissolve-cta .ico { color: currentColor; margin-top: -1px; }
@@ -876,7 +901,7 @@ kbd {
   .sidebar { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
   .article-side { position: static; max-height: none; overflow: visible; }
   .article { padding: 26px 20px 22px; }
-  .hero { padding: 30px 22px 26px; }
+  .hero { min-height: 0; padding: 26px 24px; margin-bottom: 28px; }
 }
 @media (max-width: 640px) {
   .site-nav { gap: 0; overflow-x: auto; }
@@ -996,7 +1021,6 @@ html[data-theme='dark'] .post-card,
 html[data-theme='dark'] .widget,
 html[data-theme='dark'] .article,
 html[data-theme='dark'] .toc,
-html[data-theme='dark'] .explore-card,
 html[data-theme='dark'] .tags-hero {
   box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .035);
 }

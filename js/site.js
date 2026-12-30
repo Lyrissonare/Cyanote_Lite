@@ -160,7 +160,7 @@ export function sidebarHTML(meta, settings = {}) {
       </a>
     </div>${statWidgetHTML(meta)}
     <div class="widget">
-      <h4>分类</h4>
+      <h4><a class="widget-head-link" href="#/categories"><span>分类</span>${icon('folder', 16)}</a></h4>
       <ul class="widget-list">
         ${meta.categories
           .slice(0, 10)
@@ -172,11 +172,11 @@ export function sidebarHTML(meta, settings = {}) {
       </ul>
     </div>
     <div class="widget">
-      <h4>标签云</h4>
+      <h4><a class="widget-head-link" href="#/tags"><span>标签云</span>${icon('tag', 16)}</a></h4>
       <div class="tag-cloud">${tagCloudHTML(meta) || '<span style="color:var(--text-3);font-size:13px">暂无标签</span>'}</div>
     </div>
     <div class="widget">
-      <h4>归档</h4>
+      <h4><a class="widget-head-link" href="#/archive"><span>归档</span>${icon('clock', 16)}</a></h4>
       <ul class="widget-list">
         ${meta.archive
           .map((y) => {
