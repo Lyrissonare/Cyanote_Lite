@@ -1,8 +1,9 @@
 import { getMeta, renderSidebarInto } from '../site.js';
 import { escapeHtml } from '../util.js';
 
-export async function renderTags(app) {
+export async function renderTags(app, _params, _query, ctx = {}) {
   const meta = await getMeta();
+  if (ctx.isCurrent && !ctx.isCurrent()) return;
 
   app.innerHTML = `
     <div class="layout">

@@ -3,11 +3,14 @@ import { postCardHTML, renderSidebarInto } from '../site.js';
 import { icon } from '../icons.js';
 import { mountDissolve } from '../dissolve.js';
 
-export async function renderHome(app) {
+export async function renderHome(app, _params, _query, ctx = {}) {
+  const stale = () => ctx.isCurrent && !ctx.isCurrent();
   const settings = await get('/api/settings');
+  if (stale()) return;
 
   const count = Math.min(Math.max(Number(settings.homeRecentCount) || 3, 1), 10);
   const data = await get(`/api/articles?pageSize=${count + 1}`);
+  if (stale()) return;
   const full = data.items.slice(0, count);
   const ghost = data.items[count]; // the "half-drowned" card if there are more posts
 
@@ -37,7 +40,7 @@ export async function renderHome(app) {
 
 /** The teaser for "there is more": the next article sinks into the page — its
     card body is eroded into grains that drift away, with the CTA floating in
-    the resulting mist. Click anywhere to jump to the full list. */
+    the resulting mist. Only the CTA itself jumps to the full list. */
 function dissolveCardHTML(article) {
   return `
     <div class="dissolve-wrap" id="home-dissolve">

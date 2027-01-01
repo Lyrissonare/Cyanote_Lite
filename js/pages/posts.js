@@ -3,7 +3,7 @@ import { postCardHTML, paginationHTML, renderSidebarInto } from '../site.js';
 import { escapeHtml, debounce } from '../util.js';
 import { icon } from '../icons.js';
 
-export async function renderPosts(app, params, query) {
+export async function renderPosts(app, params, query, ctx = {}) {
   const q = query.get('q') || '';
   const category = query.get('category') || '';
   const tag = query.get('tag') || '';
@@ -31,6 +31,7 @@ export async function renderPosts(app, params, query) {
   }
 
   const data = await get(`/api/articles?${qp.toString()}`);
+  if (ctx.isCurrent && !ctx.isCurrent()) return;
 
   app.innerHTML = `
     <div class="layout">

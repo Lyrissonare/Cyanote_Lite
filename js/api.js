@@ -4,7 +4,7 @@
    and the former /api/* endpoints are emulated in the browser with identical
    response shapes, so every page module runs unmodified. */
 
-import { computeMeta, listArticles, getArticle, archivePosts } from './store.js';
+import { computeMeta, listArticles, getArticle, archivePosts, computeTagRelations } from './store.js';
 
 let manifestPromise = null;
 let settingsPromise = null;
@@ -46,6 +46,12 @@ function handleGet(path) {
   if (route === '/api/meta') return getManifest().then((m) => computeMeta(m.posts));
   if (route === '/api/settings') return getSettings();
   if (route === '/api/archive') return getManifest().then((m) => archivePosts(m.posts));
+  if (route === '/api/tag-relations') {
+    return getManifest().then((m) => {
+      const relations = computeTagRelations(m.posts);
+      return Object.fromEntries([...relations].map(([name, peers]) => [name, [...peers]]));
+    });
+  }
 
   if (route === '/api/articles') {
     return getManifest().then((m) =>

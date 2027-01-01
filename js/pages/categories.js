@@ -3,11 +3,12 @@ import { getMeta, renderSidebarInto } from '../site.js';
 import { escapeHtml, fmtDate } from '../util.js';
 import { icon } from '../icons.js';
 
-export async function renderCategories(app) {
+export async function renderCategories(app, _params, _query, ctx = {}) {
   const [meta, all] = await Promise.all([
     getMeta(),
     get('/api/articles?pageSize=100'),
   ]);
+  if (ctx.isCurrent && !ctx.isCurrent()) return;
 
   const byCategory = new Map();
   for (const a of all.items) {

@@ -4,14 +4,19 @@ import { renderMarkdown } from '../markdown.js';
 import { escapeHtml, fmtDate } from '../util.js';
 import { icon } from '../icons.js';
 
-export async function renderArticle(app, params) {
+export async function renderArticle(app, params, _query, ctx = {}) {
   let article;
   try {
     article = await get(`/api/articles/${encodeURIComponent(params.slug)}`);
   } catch (err) {
+    if (ctx.isCurrent && !ctx.isCurrent()) return;
+    const missing = err && err.message === '文章不存在';
+    ctx.setTitle?.(missing ? '文章不存在 — Cyanote' : '加载失败 — Cyanote');
     app.innerHTML = `<div class="empty">${icon('wave', 56, 'ei')}${escapeHtml(err.message || '文章未找到')}<br /><a href="#/posts">返回文章列表</a></div>`;
     return;
   }
+  if (ctx.isCurrent && !ctx.isCurrent()) return;
+  ctx.setTitle?.(`${article.title || '文章'} — Cyanote`);
 
   const { html, headings } = renderMarkdown(article.content);
   const toc = headings.filter((h) => h.level === 2 || h.level === 3);

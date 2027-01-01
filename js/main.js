@@ -19,15 +19,17 @@ initCursorGlow();
 const splashReady = window.__cyanoteSplashReady || Promise.resolve(() => {});
 
 const routes = [
-  { match: (s) => s.length === 0, page: renderHome, nav: 'home' },
-  { match: (s) => s[0] === 'posts', page: renderPosts, nav: 'posts' },
-  { match: (s) => s[0] === 'post' && s.length >= 2, page: renderArticle, nav: 'posts' },
-  { match: (s) => s[0] === 'categories', page: renderCategories, nav: 'categories' },
-  { match: (s) => s[0] === 'tags', page: renderTags, nav: 'tags' },
-  { match: (s) => s[0] === 'archive', page: renderArchive, nav: 'archive' },
-  { match: (s) => s[0] === 'about', page: renderAbout, nav: 'about' },
-  { match: () => true, page: renderHome, nav: 'home' },
+  { match: (s) => s.length === 0, page: renderHome, nav: 'home', title: 'Cyanote' },
+  { match: (s) => s[0] === 'posts', page: renderPosts, nav: 'posts', title: '文章 — Cyanote' },
+  { match: (s) => s[0] === 'post' && s.length >= 2, page: renderArticle, nav: 'posts', title: '文章 — Cyanote' },
+  { match: (s) => s[0] === 'categories', page: renderCategories, nav: 'categories', title: '分类 — Cyanote' },
+  { match: (s) => s[0] === 'tags', page: renderTags, nav: 'tags', title: '标签 — Cyanote' },
+  { match: (s) => s[0] === 'archive', page: renderArchive, nav: 'archive', title: '归档 — Cyanote' },
+  { match: (s) => s[0] === 'about', page: renderAbout, nav: 'about', title: '关于 — Cyanote' },
+  { match: () => true, page: renderHome, nav: 'home', title: 'Cyanote' },
 ];
+
+let routeSeq = 0;
 
 function setActiveNav(nav) {
   document.querySelectorAll('.site-nav a').forEach((a) => {
@@ -36,6 +38,11 @@ function setActiveNav(nav) {
 }
 
 async function route() {
+  const seq = ++routeSeq;
+  const isCurrent = () => seq === routeSeq;
+  const setTitle = (title) => {
+    if (isCurrent()) document.title = title;
+  };
   const hash = decodeURIComponent(location.hash.slice(1) || '/');
   const [path, qs] = hash.split('?');
   const segs = path.split('/').filter(Boolean);
@@ -43,15 +50,19 @@ async function route() {
   const found = routes.find((r) => r.match(segs));
 
   setActiveNav(found.nav);
+  setTitle(found.title);
   window.scrollTo({ top: 0 });
   const app = document.getElementById('app');
   app.innerHTML = '<div class="loading">加载中</div>';
   const params = segs[0] === 'post' ? { slug: segs[1] } : {};
 
   try {
-    await found.page(app, params, query);
+    await found.page(app, params, query, { isCurrent, setTitle });
   } catch (err) {
+    if (!isCurrent()) return;
     console.error(err);
+    const missing = params.slug && err && err.message === '文章不存在';
+    setTitle(missing ? '文章不存在 — Cyanote' : '加载失败 — Cyanote');
     app.innerHTML = `<div class="empty">${icon('wave', 56, 'ei')}${escapeHtml(err.message || '加载失败')}<br /><a href="#/">返回首页</a></div>`;
   }
 }

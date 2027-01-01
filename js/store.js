@@ -69,6 +69,22 @@ export function getArticle(posts, slug) {
   return article;
 }
 
+/** Direct tag co-occurrence across all published posts. The returned map holds
+    one peer set per tag; relations are never expanded transitively. */
+export function computeTagRelations(posts) {
+  const relations = new Map();
+  for (const p of posts) {
+    if (p.status !== 'published') continue;
+    const tags = [...new Set((p.tags || []).map((t) => String(t)).filter(Boolean))];
+    for (const t of tags) if (!relations.has(t)) relations.set(t, new Set());
+    for (const a of tags) {
+      const peers = relations.get(a);
+      for (const b of tags) if (b !== a) peers.add(b);
+    }
+  }
+  return relations;
+}
+
 /** Same shape as the old GET /api/archive (snake_case kept for page compat). */
 export function archivePosts(posts) {
   return posts

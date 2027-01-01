@@ -25,6 +25,12 @@
   --tag-hover-text: #fff;
   --tag-hover-bg: var(--accent-2);
   --tag-text-strong: var(--accent-strong);
+  /* tag cloud: frequency is shown by lightness, interaction by a quiet glow */
+  --tag-ink-low: #5574a6;
+  --tag-ink-high: #1d4ed8;
+  --tag-ink-active: #0f1d33;
+  --tag-ink-related: #2f6fd0;
+  --tag-ink-quiet: #62738c;
 
   --bg: #f6f8fc;
   --bg-elev: #ffffff;
@@ -68,6 +74,11 @@ html[data-theme='dark'] {
   --tag-hover-text: #0b1219;
   --tag-hover-bg: #a8c8e0;
   --tag-text-strong: #cfe3f2;
+  --tag-ink-low: #7b97b4;
+  --tag-ink-high: #d7e6f4;
+  --tag-ink-active: #f5f9ff;
+  --tag-ink-related: #8fc0ee;
+  --tag-ink-quiet: #808a97;
 
   --bg: #0e1013;
   --bg-elev: #14171b;
@@ -476,39 +487,65 @@ html[data-theme='dark'] .chip:hover { border-color: var(--tag-hover-bg); }
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 3px 2px;
+  gap: 4px 1px;
   padding: 7px 0 5px;
 }
 .tag-cloud a {
   --tag-y: 0px;
+  position: relative;
+  display: inline-block;
   padding: 3px 7px;
-  border-radius: 7px;
-  color: var(--tag-text);
-  font-size: var(--tag-size, 13px);
+  border-radius: 4px;
+  color: color-mix(in srgb, var(--tag-ink-high) var(--tag-mix, 0%), var(--tag-ink-low));
+  font-size: var(--tag-size, 14px);
   font-weight: var(--tag-weight, 500);
   line-height: 1.25;
   white-space: nowrap;
   transform: translateY(var(--tag-y));
-  transition: color 0.18s, background-color 0.18s, transform 0.18s;
+  transition: color 0.18s ease, text-shadow 0.18s ease;
+}
+.tag-cloud a::after {
+  content: '';
+  position: absolute;
+  left: 7px; right: 7px; bottom: 1px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0;
+  transform: scaleX(0.35);
+  transform-origin: center;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 .tag-cloud a:nth-child(5n + 1) { --tag-y: 2px; }
 .tag-cloud a:nth-child(5n + 2) { --tag-y: -2px; }
 .tag-cloud a:nth-child(5n + 3) { --tag-y: 1px; }
 .tag-cloud a:nth-child(5n + 4) { --tag-y: -1px; }
-.tag-cloud a[data-count]:not([data-count='1']) { color: var(--tag-text-strong); }
-.tag-cloud a:hover,
-.tag-cloud a:focus-visible {
-  color: var(--tag-text-strong);
-  background: var(--accent-soft);
-  transform: translateY(calc(var(--tag-y) - 2px));
+.tag-cloud a:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.tag-cloud.has-active a { color: var(--tag-ink-quiet); }
+.tag-cloud a.is-related {
+  color: var(--tag-ink-related);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--accent-2) 26%, transparent);
 }
-.tag-cloud a:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.tag-cloud a.is-related::after { opacity: 0.55; transform: scaleX(0.45); }
+.tag-cloud a.is-active {
+  color: var(--tag-ink-active);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--accent-2) 34%, transparent);
+}
+.tag-cloud a.is-active::after { opacity: 1; transform: scaleX(1); }
+/* optional cross-column echo: only the same tag chip on visible cards */
+.post-card .chip.is-echo {
+  color: var(--tag-ink-active);
+  border-color: color-mix(in srgb, var(--accent-2) 62%, var(--border));
+  background: color-mix(in srgb, var(--accent-2) 14%, var(--bg-elev));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-2) 16%, transparent), 0 0 14px color-mix(in srgb, var(--accent-2) 24%, transparent);
+}
 @media (pointer: coarse) {
   .tag-cloud { gap: 5px 2px; }
   .tag-cloud a { padding: 6px 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tag-cloud a { transition: none; }
+  .tag-cloud a, .tag-cloud a::after, .post-card .chip { transition: none; }
 }
 
 /* ---------- Pagination ---------- */
@@ -728,12 +765,12 @@ kbd {
   position: relative;
   /* the card stays in flow so the strip grows with wrapped titles/metadata
      (narrow screens); the 50px well below it is the shards' falling room.
-     On the desktop layout 174px card + 50px = the original 224px stage. */
+     On the desktop layout 174px card + 50px = the original 224px stage.
+     No clipping here: the card mask and the canvas clip themselves, leaving
+     the CTA's focus ring and glow free to spread into the page. */
   height: auto;
   padding-bottom: 50px;
   margin-bottom: 18px;
-  border-radius: var(--radius);
-  overflow: hidden;
   isolation: isolate;
 }
 .dissolve-card { position: relative; z-index: 0; pointer-events: none; }
@@ -751,17 +788,20 @@ kbd {
 }
 .dissolve-card .post-card::before { opacity: 0 !important; }
 
-/* soft breath of the page colour, so the dissolving tail melts into the layout
-   and the pill keeps a readable stage (kept below the motes) */
+/* soft breath of accent light below the tear. It never paints the page colour
+   and its radial gradient reaches zero before every edge, so the real backdrop
+   (stars, cursor light) stays visible through the margins. */
 .dissolve-haze {
   position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 62%;
+  inset: 48% 10% 8% 10%;
   z-index: 1;
   pointer-events: none;
-  background:
-    linear-gradient(180deg, transparent 52%, color-mix(in srgb, var(--bg) 30%, transparent) 80%, color-mix(in srgb, var(--bg) 76%, transparent) 100%),
-    radial-gradient(54% 44% at 50% 106%, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 74%);
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent-2) 12%, transparent) 0%,
+    color-mix(in srgb, var(--accent-2) 5%, transparent) 46%,
+    transparent 100%
+  );
 }
 .dissolve-motes {
   position: absolute;
@@ -774,13 +814,13 @@ kbd {
 }
 .dissolve-link {
   position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 62%;
+  left: 50%;
+  bottom: 13px;
   z-index: 3;
-  display: flex;
-  align-items: flex-end;
+  display: inline-flex;
   justify-content: center;
-  padding-bottom: 13px;
+  transform: translateX(-50%);
+  text-decoration: none;
 }
 .dissolve-cta {
   display: inline-flex;
@@ -809,7 +849,7 @@ kbd {
 }
 .dissolve-link:focus-visible { outline: none; }
 .dissolve-link:focus-visible .dissolve-cta {
-  outline: 2px solid color-mix(in srgb, var(--accent-2) 70%, transparent);
+  outline: 2px solid var(--accent-2);
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: reduce) {

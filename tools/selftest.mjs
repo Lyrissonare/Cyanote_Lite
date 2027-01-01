@@ -4,7 +4,7 @@
 
 import assert from 'node:assert/strict';
 import { parseFrontMatter, stringifyFrontMatter, toIsoDate } from './frontmatter.mjs';
-import { computeMeta, listArticles, getArticle, archivePosts } from '../js/store.js';
+import { computeMeta, listArticles, getArticle, archivePosts, computeTagRelations } from '../js/store.js';
 
 let passed = 0;
 const test = (name, fn) => {
@@ -115,6 +115,24 @@ test('getArticle hides drafts', () => {
   assert.equal(getArticle(posts, 'd'), null);
   assert.equal(getArticle(posts, 'c').slug, 'c');
   assert.equal(getArticle(posts, 'nope'), null);
+});
+
+test('computeTagRelations uses direct co-occurrence only and ignores drafts', () => {
+  const sample = [
+    { status: 'published', tags: ['COP', '中V', '绫'] },
+    { status: 'published', tags: ['COP', '8102'] },
+    { status: 'published', tags: ['Node.js', 'Cyanote', '博客'] },
+    { status: 'published', tags: ['Node.js', 'SQLite', '后端'] },
+    { status: 'published', tags: ['孤星'] },
+    { status: 'draft', tags: ['COP', '草稿伴星'] },
+  ];
+  const rel = computeTagRelations(sample);
+  const peers = (name) => [...(rel.get(name) || [])].sort();
+  assert.deepEqual(peers('COP'), ['8102', '中V', '绫'].sort());
+  assert.deepEqual(peers('8102'), ['COP']); // no propagation back through COP
+  assert.deepEqual(peers('Node.js'), ['Cyanote', 'SQLite', '后端', '博客'].sort());
+  assert.deepEqual(peers('孤星'), []);
+  assert.equal(rel.has('草稿伴星'), false);
 });
 
 test('archivePosts newest-first, snake_case', () => {

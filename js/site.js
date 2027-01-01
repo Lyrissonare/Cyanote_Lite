@@ -58,20 +58,99 @@ export function postCardHTML(article, { showExcerpt = true } = {}) {
   </div>`;
 }
 
+/** Spread the most-used tags through the cloud so the first row is not owned
+    by the three largest words; order stays deterministic for identical data. */
+function orderTagCloud(tags) {
+  const n = tags.length;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    out.push(i % 2 === 0 ? tags[i >> 1] : tags[n - 1 - (i >> 1)]);
+  }
+  return out;
+}
+
 function tagCloudHTML(meta) {
-  const tags = meta.tags.slice(0, 24);
+  const tags = orderTagCloud(meta.tags.slice(0, 24));
   const counts = tags.map((t) => t.count);
   const min = Math.min(...counts);
   const max = Math.max(...counts);
   return tags
     .map((t) => {
       const ratio = max === min ? 0.45 : (t.count - min) / (max - min);
-      const size = (12 + ratio * 11).toFixed(1);
-      const weight = 500 + Math.round(ratio * 3) * 100;
+      const size = (13 + ratio * 4).toFixed(1);
+      const weight = Math.round(500 + ratio * 100);
+      const mix = (ratio * 100).toFixed(1);
       const label = `${t.name}，${t.count} 篇文章`;
-      return `<a href="#/posts?tag=${encodeURIComponent(t.name)}" style="--tag-size:${size}px;--tag-weight:${weight}" data-count="${t.count}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${escapeHtml(t.name)}</a>`;
+      return `<a href="#/posts?tag=${encodeURIComponent(t.name)}" style="--tag-size:${size}px;--tag-weight:${weight};--tag-mix:${mix}%" data-count="${t.count}" data-tag="${escapeHtml(t.name)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${escapeHtml(t.name)}</a>`;
     })
     .join('');
+}
+
+/** Light up a hovered/focused tag and its direct co-occurrence peers. The
+    relation lists are loaded once with the sidebar; nothing is fetched here. */
+export function initTagCloud(cloud, relations = {}) {
+  if (!cloud) return;
+  const links = [...cloud.querySelectorAll('a[data-tag]')];
+  if (!links.length) return;
+  const peers = new Map(links.map((a) => [a, new Set(relations[a.dataset.tag] || [])]));
+  let hovered = null;
+  let focused = null;
+  let lastActive;
+  const linkFrom = (target) => (target && typeof target.closest === 'function' ? target.closest('a[data-tag]') : null);
+  const echo = (active) => {
+    document.querySelectorAll('.post-card .chip.is-echo').forEach((el) => el.classList.remove('is-echo'));
+    if (!active) return;
+    const href = `#/posts?tag=${encodeURIComponent(active.dataset.tag)}`;
+    document.querySelectorAll('.post-card .chip').forEach((el) => {
+      if (el.closest('.dissolve-card, [inert]')) return;
+      if (el.getAttribute('href') === href) el.classList.add('is-echo');
+    });
+  };
+  const sync = () => {
+    const active = hovered || focused;
+    if (active === lastActive) return;
+    lastActive = active;
+    const activePeers = active ? peers.get(active) : null;
+    cloud.classList.toggle('has-active', !!active);
+    for (const a of links) {
+      const isActive = a === active;
+      a.classList.toggle('is-active', isActive);
+      a.classList.toggle('is-related', !!active && !isActive && activePeers.has(a.dataset.tag));
+    }
+    echo(active);
+  };
+  cloud.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch') return;
+    const a = linkFrom(e.target);
+    if (!a || !cloud.contains(a)) return;
+    hovered = a;
+    sync();
+  });
+  cloud.addEventListener('pointerout', (e) => {
+    if (e.pointerType === 'touch') return;
+    const a = linkFrom(e.target);
+    if (!a || !cloud.contains(a) || a.contains(e.relatedTarget)) return;
+    if (hovered === a) hovered = null;
+    sync();
+  });
+  cloud.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch') return;
+    hovered = null;
+    sync();
+  });
+  cloud.addEventListener('focusin', (e) => {
+    const a = linkFrom(e.target);
+    if (!a || !cloud.contains(a)) return;
+    focused = a;
+    sync();
+  });
+  cloud.addEventListener('focusout', (e) => {
+    const a = linkFrom(e.target);
+    if (!a || !cloud.contains(a)) return;
+    if (e.relatedTarget && cloud.contains(e.relatedTarget)) return;
+    if (focused === a) focused = null;
+    sync();
+  });
 }
 
 function parseFriendLinks(json) {
@@ -206,8 +285,13 @@ function statWidgetHTML(meta) {
 
 export async function renderSidebarInto(container) {
   try {
-    const [meta, settings] = await Promise.all([getMeta(), get('/api/settings').catch(() => ({}))]);
+    const [meta, settings, relations] = await Promise.all([
+      getMeta(),
+      get('/api/settings').catch(() => ({})),
+      get('/api/tag-relations').catch(() => ({})),
+    ]);
     container.innerHTML = sidebarHTML(meta, settings);
+    initTagCloud(container.querySelector('.tag-cloud'), relations || {});
   } catch {
     container.innerHTML = '';
   }

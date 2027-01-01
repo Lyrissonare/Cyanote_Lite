@@ -2,8 +2,9 @@ import { get } from '../api.js';
 import { renderMarkdown } from '../markdown.js';
 import { renderSidebarInto } from '../site.js';
 
-export async function renderAbout(app) {
+export async function renderAbout(app, _params, _query, ctx = {}) {
   const settings = await get('/api/settings');
+  if (ctx.isCurrent && !ctx.isCurrent()) return;
   const { html } = renderMarkdown(settings.aboutContent);
 
   app.innerHTML = `

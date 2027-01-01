@@ -3,8 +3,9 @@ import { renderSidebarInto } from '../site.js';
 import { escapeHtml } from '../util.js';
 import { icon } from '../icons.js';
 
-export async function renderArchive(app) {
+export async function renderArchive(app, _params, _query, ctx = {}) {
   const posts = await get('/api/archive');
+  if (ctx.isCurrent && !ctx.isCurrent()) return;
 
   const byYear = new Map();
   for (const p of posts) {

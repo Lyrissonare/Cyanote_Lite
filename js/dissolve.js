@@ -7,6 +7,10 @@
    The tear is a real silhouette: a jagged polygon cut out of the card by a
    canvas mask, so what is left looks broken rather than airbrushed.
 
+   While the CTA is lit (hover / keyboard focus), shards crossing its halo
+   briefly brighten and fade back as they leave. The light changes brightness
+   only — it never pulls, speeds up or redirects any shard.
+
    Everything here is progressive: if canvas / mask-image is unavailable the
    CSS-only fallback still shows a readable card. */
 
@@ -42,6 +46,13 @@ function mixHex(a, b, t) {
   return A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',');
 }
 
+/** mix two "r,g,b" triplets and return an "r,g,b" triplet */
+function mixRgb(a, b, t) {
+  const A = a.split(',').map(Number);
+  const B = b.split(',').map(Number);
+  return A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',');
+}
+
 /** smooth 1D value noise, used for the tear line */
 function noise1d(seed, step) {
   const rand = rand32(seed);
@@ -69,7 +80,7 @@ function materials() {
   const accent = (cs.getPropertyValue('--accent-2') || '').trim() || '#60a5fa';
   const ink = (cs.getPropertyValue('--text') || '').trim() || '#e6edf7';
   const dark = document.documentElement.dataset.theme === 'dark';
-  return dark
+  const base = dark
     ? {
         /* deeper into the card → darker material */
         deep: mixHex(elev, accent, 0.06),
@@ -85,6 +96,18 @@ function materials() {
         edge: mixHex(elev, accent, 0.56),
         cut: mixHex(accent, '#ffffff', 0.1),
       };
+  /* the lit variants are what a shard shifts towards while it crosses the
+     CTA glow: a pale blue lifted out of the same accent, so the light belongs
+     to the button instead of washing chips out to plain white */
+  const litTarget = mixHex(accent, '#ffffff', dark ? 0.62 : 0.82);
+  const litMix = 0.58;
+  return {
+    ...base,
+    deepLit: mixRgb(base.deep, litTarget, litMix),
+    midLit: mixRgb(base.mid, litTarget, litMix),
+    edgeLit: mixRgb(base.edge, litTarget, litMix),
+    cutLit: mixRgb(base.cut, '#ffffff', 0.55),
+  };
 }
 
 /* ---------- torn mask ---------- */
@@ -121,6 +144,9 @@ export function mountDissolve(wrap) {
 
   const reduced = window.matchMedia?.(REDUCED_QUERY).matches === true;
 
+  const link = wrap.querySelector('.dissolve-link');
+  const cta = link ? link.querySelector('.dissolve-cta') || link : null;
+
   let W = 0;
   let H = 0;
   let line = []; // tear polyline, left → right
@@ -132,6 +158,8 @@ export function mountDissolve(wrap) {
   let boost = 1;
   let boostTarget = 1;
   const pointer = { x: 0, y: 0, on: false };
+  let lit = false; // the CTA is in its lit (hover / focus-visible) state
+  const light = { x: 0, y: 0, rx: 0, ry: 0, ready: false };
 
   const tearAt = (x) => {
     if (line.length < 2) return H;
@@ -141,6 +169,21 @@ export function mountDissolve(wrap) {
     const t = b.x === a.x ? 0 : (x - a.x) / (b.x - a.x);
     return a.y + (b.y - a.y) * clamp01(t);
   };
+
+  /** cache the CTA halo's centre and radii in canvas coordinates; measured on
+      layout and whenever the button lights up, never inside the draw loop */
+  function measureLight() {
+    if (!cta) return;
+    const wr = wrap.getBoundingClientRect();
+    const cr = cta.getBoundingClientRect();
+    if (!cr.width || !cr.height) return;
+    light.x = cr.left - wr.left + cr.width / 2;
+    /* the glow sits a little below the button (shadow offset) */
+    light.y = cr.top - wr.top + cr.height / 2 + 5;
+    light.rx = cr.width / 2 + 30;
+    light.ry = cr.height / 2 + 26;
+    light.ready = true;
+  }
 
   /* --- geometry + mask --- */
   function layout() {
@@ -196,6 +239,7 @@ export function mountDissolve(wrap) {
     canvas.style.height = `${h}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    measureLight();
     seedShards();
     if (reduced) draw(0);
   }
@@ -206,21 +250,29 @@ export function mountDissolve(wrap) {
     const target = Math.min(190, Math.max(60, Math.round((W * H) / 900)));
     shards = [];
     for (let i = 0; i < target; i++) {
-      const s = { x: 0, y: 0, w: 4, h: 3, vx: 0, vy: 0, rot: 0, spin: 0, life: 1, age: 0, a: 1, fill: mat.mid, cut: 1 };
+      const s = {
+        x: 0, y: 0, w: 4, h: 3, vx: 0, vy: 0, rot: 0, spin: 0, life: 1, age: 0, a: 1,
+        fill: mat.mid, fillLit: mat.midLit, cut: 1, glow: 0, gain: 1,
+      };
       respawn(s, true);
       shards.push(s);
     }
   }
 
   function respawn(s, initial) {
-    /* born on the tear itself, so it always looks like it just came off it */
-    const x = Math.random() * W;
-    s.x = x;
-    s.y = tearAt(x) + Math.random() * 6;
     /* a piece of the card, not a grain of sand: mostly chips of 4–15px, with
        the occasional big fragment that is unmistakably part of the surface */
     s.w = Math.random() < 0.14 ? 16 + Math.random() * 18 : 4 + Math.pow(Math.random(), 2) * 11;
     s.h = Math.max(2.5, s.w * (0.32 + Math.random() * 0.5));
+    /* the largest rotated half-diagonal plus a little air: no chip is drawn
+       once its centre is this close to a canvas edge */
+    s.edgeZero = Math.hypot(s.w, s.h) * 0.5 * 1.05 + 2;
+    s.edgeRamp = 16;
+    /* born on the tear itself, inside a margin wide enough for full opacity */
+    const margin = Math.min(s.edgeZero + s.edgeRamp, W * 0.35);
+    const x = W > margin * 2 ? margin + Math.random() * (W - margin * 2) : W / 2;
+    s.x = x;
+    s.y = tearAt(x) + Math.random() * 6;
     s.rot = Math.random() * Math.PI;
     s.spin = (Math.random() - 0.5) * 1.6;
     /* it falls away from the card, slowly, and is gone before the CTA */
@@ -229,8 +281,19 @@ export function mountDissolve(wrap) {
     s.life = 1.5 + Math.random() * 1.9;
     s.a = 0.5 + Math.random() * 0.5;
     s.cut = 0.55 + Math.random() * 0.45;
+    s.gain = 0.55 + Math.random() * 0.45;
+    s.glow = 0;
     const r = Math.random();
-    s.fill = r < 0.3 ? mat.deep : r < 0.72 ? mat.mid : mat.edge;
+    if (r < 0.3) {
+      s.fill = mat.deep;
+      s.fillLit = mat.deepLit;
+    } else if (r < 0.72) {
+      s.fill = mat.mid;
+      s.fillLit = mat.midLit;
+    } else {
+      s.fill = mat.edge;
+      s.fillLit = mat.edgeLit;
+    }
     s.age = 0;
     if (initial) {
       /* already mid-fall on first paint */
@@ -238,6 +301,13 @@ export function mountDissolve(wrap) {
       s.y += s.vy * s.age * 0.85;
       s.rot += s.spin * s.age;
     }
+    /* each chip has its own vanishing height, safely above the canvas bottom;
+       the fade starts before that height so it is transparent on arrival */
+    const bottomSafe = H - s.edgeZero - 2;
+    const room = Math.max(0, bottomSafe - s.y);
+    const travel = Math.min(room, Math.max(12, room * (0.38 + Math.random() * 0.44)));
+    s.fadeEndY = Math.min(bottomSafe, s.y + travel);
+    s.fadeStartY = Math.max(s.y, s.fadeEndY - Math.min(28, Math.max(6, travel * 0.55)));
   }
 
   function draw(dt) {
@@ -249,6 +319,9 @@ export function mountDissolve(wrap) {
     const py = pointer.y;
     const orbiting = pointer.on && !reduced;
     const R = POINTER_RADIUS;
+    const lightOn = lit && !reduced && light.ready;
+    const lrx2 = light.rx * light.rx;
+    const lry2 = light.ry * light.ry;
 
     for (const s of shards) {
       if (orbiting) {
@@ -272,20 +345,39 @@ export function mountDissolve(wrap) {
       s.y += s.vy * dt * boost;
       s.rot += s.spin * dt * boost;
 
-      if (s.age > s.life || s.y > H + 24 || s.x < -30 || s.x > W + 30) {
+      if (s.age > s.life || s.y >= s.fadeEndY || s.x <= s.edgeZero || s.x >= W - s.edgeZero) {
         respawn(s, false);
         continue;
       }
 
-      const t = s.age / s.life;
-      const fade = (t < 0.12 ? t / 0.12 : 1) * Math.pow(1 - t, 1.25);
-      const alpha = s.a * fade;
-      if (alpha <= 0.01) continue;
+      /* light from the CTA halo: brightness only, proportional to how deep the
+         chip is inside the glow. It rises quickly while crossing and fades
+         back after leaving, without touching vx / vy / spin */
+      let target = 0;
+      if (lightOn) {
+        const lx = s.x - light.x;
+        const ly = s.y - light.y;
+        const ld2 = (lx * lx) / lrx2 + (ly * ly) / lry2;
+        if (ld2 < 1) {
+          const f = 1 - ld2;
+          target = f * f * s.gain;
+        }
+      }
+      if (target > s.glow) s.glow += (target - s.glow) * Math.min(1, dt * 14);
+      else s.glow += (target - s.glow) * Math.min(1, dt * 4.5);
+      if (s.glow < 0.002) s.glow = 0;
 
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.rotate(s.rot);
-      ctx.globalAlpha = Math.min(1, alpha);
+      const t = s.age / s.life;
+      const lifeFade = (t < 0.12 ? t / 0.12 : 1) * Math.pow(1 - t, 1.25);
+      const heightFade = clamp01((s.fadeEndY - s.y) / Math.max(1, s.fadeEndY - s.fadeStartY));
+      /* the canvas itself clips at its edges, so fade every chip to zero
+         while its whole rotated body is still inside the left/right boundary */
+      const edgeFade = Math.min(
+        clamp01((s.x - s.edgeZero) / s.edgeRamp),
+        clamp01((W - s.x - s.edgeZero) / s.edgeRamp)
+      );
+      const alpha = s.a * lifeFade * heightFade * edgeFade;
+      if (alpha <= 0.01) continue;
 
       /* the chip: a slightly skewed quad, so no two read as identical — and it
          keeps shrinking as it goes, so a piece dissolves instead of just
@@ -293,6 +385,11 @@ export function mountDissolve(wrap) {
       const shrink = 1 - t * 0.42;
       const hw = (s.w * shrink) / 2;
       const hh = (s.h * shrink) / 2;
+
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot);
+      ctx.globalAlpha = Math.min(1, alpha);
       ctx.beginPath();
       ctx.moveTo(-hw, -hh);
       ctx.lineTo(hw, -hh + s.h * 0.18);
@@ -301,6 +398,13 @@ export function mountDissolve(wrap) {
       ctx.closePath();
       ctx.fillStyle = `rgb(${s.fill})`;
       ctx.fill();
+
+      if (s.glow > 0.01) {
+        /* the surface catches the CTA glow and lifts towards its pale accent */
+        ctx.globalAlpha = Math.min(1, alpha * s.glow * 0.82);
+        ctx.fillStyle = `rgb(${s.fillLit})`;
+        ctx.fill();
+      }
 
       /* the freshly cut edge catches the light — this is what makes the piece
          read as solid material rather than a speck */
@@ -311,6 +415,16 @@ export function mountDissolve(wrap) {
       ctx.moveTo(-hw, -hh);
       ctx.lineTo(hw, -hh + s.h * 0.18);
       ctx.stroke();
+
+      if (s.glow > 0.01) {
+        ctx.globalAlpha = Math.min(1, alpha * s.glow * 0.6);
+        ctx.strokeStyle = `rgb(${mat.cutLit})`;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-hw, -hh);
+        ctx.lineTo(hw, -hh + s.h * 0.18);
+        ctx.stroke();
+      }
       ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -345,10 +459,42 @@ export function mountDissolve(wrap) {
       return;
     }
     mat = materials();
-    const tones = [mat.deep, mat.mid, mat.edge];
-    for (const s of shards) s.fill = tones[(Math.random() * tones.length) | 0];
+    const tones = [
+      [mat.deep, mat.deepLit],
+      [mat.mid, mat.midLit],
+      [mat.edge, mat.edgeLit],
+    ];
+    for (const s of shards) {
+      const tone = tones[(Math.random() * tones.length) | 0];
+      s.fill = tone[0];
+      s.fillLit = tone[1];
+    }
     if (reduced) draw(0);
   };
+
+  /* the CTA lights up through CSS :hover / :focus-visible; mirror that state
+     here so the halo light follows exactly what the button is doing */
+  function syncLight() {
+    if (!link) {
+      lit = false;
+      return;
+    }
+    let focusLit = false;
+    try {
+      focusLit = link.matches(':focus-visible');
+    } catch {
+      focusLit = false;
+    }
+    lit = link.matches(':hover') || focusLit;
+    if (lit) measureLight();
+  }
+
+  if (link) {
+    link.addEventListener('pointerenter', syncLight);
+    link.addEventListener('pointerleave', syncLight);
+    link.addEventListener('focus', syncLight);
+    link.addEventListener('blur', syncLight);
+  }
 
   wrap.addEventListener('pointermove', (e) => {
     const r = wrap.getBoundingClientRect();
@@ -385,5 +531,6 @@ export function mountDissolve(wrap) {
   }
 
   layout();
+  syncLight();
   start();
 }
